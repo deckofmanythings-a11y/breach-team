@@ -3,6 +3,9 @@
 import { el, esc, modal, closeModal } from './ui.js';
 
 export const CHANGELOG = [
+  { v: '0.23.2', date: '2026-11-28', items: [
+    "Every portrait and token now uses the anime art style. The Painted style and the 🎨 switch at the top have been retired.",
+  ] },
   { v: '0.23.1', date: '2026-11-28', items: [
     "Breach Team 3D: fixed pack opening drawing cards in the wrong order, where a card behind could show through the card in front of it.",
   ] },

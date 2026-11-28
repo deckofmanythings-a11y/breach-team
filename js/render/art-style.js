@@ -1,8 +1,8 @@
-// Portrait / token art style: 'painted' (assets/tokens/) or 'anime' (assets/tokens-anime/).
-// A per-device preference (localStorage), not part of the save. New file (stale-cache rule).
+// Portrait / token art style. Anime (assets/tokens-anime/) only since 0.23.2: the Painted switch is gone, and
+// assets/tokens/ is kept only as the fallback for a token with no anime picture.
 export const ART_STYLES = [{ id: 'painted', name: 'Painted' }, { id: 'anime', name: 'Anime' }];
 const KEY = 'bt.artStyle';
-let style = (() => { try { return localStorage.getItem(KEY) === 'anime' ? 'anime' : 'painted'; } catch { return 'painted'; } })();
+let style = 'anime';
 const listeners = new Set();
 export const artStyle = () => style;
 export function setArtStyle(s) {

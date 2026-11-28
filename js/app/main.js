@@ -20,7 +20,7 @@ import * as sfx from '../audio/sfx.js';
 import { itemTipText, affixSummary } from './itemtip.js';
 import { itemIcon, slotIcon } from './item-icons.js';
 import { enableGearDrag } from './gear-drag.js';
-import { artStyle, setArtStyle, ART_STYLES } from '../render/art-style.js';
+import { setArtStyle } from '../render/art-style.js';
 import { levelBadge } from './badges.js';
 import { setContract } from './deploy.js?v=21';
 import { SPECIALTIES, SPECIALTY_BY_ID, ABILITIES } from '../data/specialties.js';
@@ -36,14 +36,11 @@ import { SECRET_SHIPS } from '../data/aliens.js';
 import './../render/tokens.js';
 import { DEFAULT_CLASS_ACCENTS, classAccent } from '../data/class-colors.js';
 
-export const APP_VERSION = '0.23.1';
+export const APP_VERSION = '0.23.2';
 document.getElementById('ver').textContent = `Ver. ${APP_VERSION} · engine v${ENGINE_VERSION}`;
 
-// Painted / anime portraits: a per-device choice; re-render so every portrait and token repaints.
-const artBtn = document.getElementById('artstyle');
-const showArt = () => { artBtn.textContent = `🎨 ${ART_STYLES.find(a => a.id === artStyle()).name}`; artBtn.title = 'Portrait art style (tap to switch)'; };
-showArt();
-artBtn.onclick = () => { setArtStyle(artStyle() === 'anime' ? 'painted' : 'anime'); showArt(); if (G.signedIn()) render(); toast(`Portraits: ${ART_STYLES.find(a => a.id === artStyle()).name}`); };
+// Anime is the only portrait style now (0.23.2); also overrides a 'painted' choice saved on this device.
+setArtStyle('anime');
 
 const panel = document.getElementById('panel');
 const nav = document.getElementById('nav');
