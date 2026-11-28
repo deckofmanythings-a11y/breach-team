@@ -16,9 +16,10 @@ PICKS = {
     'pirate_captain': 14395, 'pirate_gunner': 14314, 'mil_officer': 14070,
     'thrall_host': 14107, 'thrall_brute': 6288,
     'egg-rec_tough': 6312, 'egg-rec_dutch': 17216, 'egg-rec_trooper': 18959, 'egg-rec_wisecrack': 11217,
+    'sys_turret': 91701,   # img2img from the painted pick at denoise 0.7 (text-to-image only drew walking mechs)
 }
-# No usable anime version (the models only ever drew a walking mech): the game falls back to the painted one.
-EXCLUDE = {'sys_turret'}
+# Tokens with no usable anime version fall back to the painted one in the game.
+EXCLUDE = set()
 
 best = {}
 for f in os.listdir(RAW):

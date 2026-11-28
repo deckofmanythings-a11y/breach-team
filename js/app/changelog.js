@@ -3,6 +3,9 @@
 import { el, esc, modal, closeModal } from './ui.js';
 
 export const CHANGELOG = [
+  { v: '0.23.3', date: '2026-11-28', items: [
+    "Ship turrets now have anime art too, so every portrait and token in the game is in the same style.",
+  ] },
   { v: '0.23.2', date: '2026-11-28', items: [
     "Every portrait and token now uses the anime art style. The Painted style and the 🎨 switch at the top have been retired.",
   ] },
