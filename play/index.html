@@ -33,9 +33,9 @@
     if (/iPhone|iPad|iPod|Android/i.test(navigator.userAgent))
       warn('Breach Team 3D is made for desktop browsers. On a phone, the <a href="../">web game</a> plays better.');
     const config = {
-      dataUrl: 'Build/WebGL.data.unityweb',
-      frameworkUrl: 'Build/WebGL.framework.js.unityweb',
-      codeUrl: 'Build/WebGL.wasm.unityweb',
+      dataUrl: 'Build/3555ede94efd8a27eec468994324ded8.data.unityweb',
+      frameworkUrl: 'Build/b1077a65645d973c9c51cf6e9a7a9847.framework.js.unityweb',
+      codeUrl: 'Build/efc47cadd63ce30825adba9036fe97bc.wasm.unityweb',
       streamingAssetsUrl: 'StreamingAssets',
       companyName: "Deck of Many Things",
       productName: "Breach Team",
@@ -43,7 +43,7 @@
       showBanner: (msg, type) => { if (type === 'error') warn(msg); else console.warn(msg); },
     };
     const script = document.createElement('script');
-    script.src = 'Build/WebGL.loader.js';
+    script.src = 'Build/3156640cc158ac66b142862b380b4a29.loader.js';
     script.onload = () => {
       createUnityInstance(canvas, config, (p) => {
         document.querySelector('#fill').style.width = (100 * p) + '%';
