@@ -3,6 +3,10 @@
 import { el, esc, modal, closeModal } from './ui.js';
 
 export const CHANGELOG = [
+  { v: '0.24.2', date: '2026-11-29', items: [
+    "Breach Team 3D: every Soldier and enemy now carries their round portrait token above their head, so you can spot and tell apart everyone on even the darkest maps. Soldiers wear a ring in their squad colour, enemies in their faction's colour. You can turn them off in Settings.",
+    "Breach Team 3D: the Bridge hold bar now sits at the top of the screen, so walls can no longer hide it.",
+  ] },
   { v: '0.24.1', date: '2026-11-28', items: [
     "Deploy: a summary strip at the top shows your ship, entry, squad (in marching order), tactic and retreat plan at a glance, and stays in view while you scroll. Tap any part of it to jump to that section.",
     "The top bar now stays in view however far down a page you scroll (on phones it scrolls away to save room).",
