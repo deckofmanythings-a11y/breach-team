@@ -276,6 +276,7 @@ The tab shows the Mothership as a map: Hangar at the stern, a spine corridor dow
 | Armory Pack | 300 | 3 items, one Mil-Spec+ |
 | Boarding Crate | 600 | 1 Soldier + 3 items, one Prototype+, better odds |
 | Elite Crate | 1,500 | Veteran+ Soldier + 3 items, one Relic, better odds |
+| Vault Crate | 1,400 | 3 items, no Soldier: every item Prototype or better, one Relic. Least BUC-efficient pack, but opens with a full Barracks |
 
 - After **12 item packs** in a row without a Relic, the next one is guaranteed one.
 - Packs never contain Xeno gear (alien ships only).

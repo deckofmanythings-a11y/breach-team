@@ -19,6 +19,7 @@ const PACK_LOOK = {
   armory:   { c1: '#323d17', c2: '#b4c264', icon: 'rifle' },
   boarding: { c1: '#5a0d0d', c2: '#ff6b3d', icon: 'breach' },
   elite:    { c1: '#241803', c2: '#ffd25a', icon: 'eye' },
+  vault:    { c1: '#22113a', c2: '#c48bff', icon: 'shield' },
 };
 const SLOT_NAME = { weapon: 'Weapon', armor: 'Armor', utility: 'Utility', implant: 'Implant' };
 const cap = (s) => s ? s[0].toUpperCase() + s.slice(1) : '';

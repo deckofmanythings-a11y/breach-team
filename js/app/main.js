@@ -7,7 +7,7 @@ import { COMMENDATIONS } from '../data/commendations.js';
 import { renderCodex } from './codex.js';
 import { initWhatsNew } from './changelog.js';
 import { renderDeploy } from './deploy.js?v=21';
-import { renderStore } from './store.js?v=6';
+import { renderStore } from './store.js?v=7';
 import { renderLadder } from './ladder.js?v=11';
 import './../render/portrait.js';
 import { renderHome, renderGameOver, faceStrip } from './home.js?v=2';
@@ -36,7 +36,7 @@ import { SECRET_SHIPS } from '../data/aliens.js';
 import './../render/tokens.js';
 import { DEFAULT_CLASS_ACCENTS, classAccent } from '../data/class-colors.js';
 
-export const APP_VERSION = '0.23.3';
+export const APP_VERSION = '0.24.0';
 document.getElementById('ver').textContent = `Ver. ${APP_VERSION} · engine v${ENGINE_VERSION}`;
 
 // Anime is the only portrait style now (0.23.2); also overrides a 'painted' choice saved on this device.

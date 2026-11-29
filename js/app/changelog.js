@@ -3,6 +3,10 @@
 import { el, esc, modal, closeModal } from './ui.js';
 
 export const CHANGELOG = [
+  { v: '0.24.0', date: '2026-11-28', items: [
+    "New in the Store: the Vault Crate (1,400 BUCs). Three pieces of high-end gear and no Soldier: every item is Prototype or better, and one is a guaranteed Relic.",
+    "It costs more per item than the other packs, but it's the surest way to get top gear, and it opens even when your Barracks are full.",
+  ] },
   { v: '0.23.3', date: '2026-11-28', items: [
     "Ship turrets now have anime art too, so every portrait and token in the game is in the same style.",
   ] },

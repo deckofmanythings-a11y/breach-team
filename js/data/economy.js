@@ -44,6 +44,7 @@ export const GRADE_BY_ID = Object.fromEntries(GRADES.map(g => [g.id, g]));
 //   floor              the BEST item in the pack is at least this rarity
 //   gradeFloor         the best soldier is at least this grade
 //   rarityBoost        multiplies non-standard rarity weights (%), shifting odds upward
+//   itemFloor          EVERY item is at least this rarity (Vault Crate)
 export const PACKS = [
   { id: 'recruit', name: 'Recruit Pack',    price: 250, soldiers: 1, items: 1, floor: 'standard', gradeFloor: 'rookie',
     desc: 'One new Soldier and a piece of kit.' },
@@ -53,6 +54,10 @@ export const PACKS = [
     desc: 'A Soldier and three items. At least one item is Prototype or better.' },
   { id: 'elite',   name: 'Elite Crate',     price: 1500, soldiers: 1, items: 3, floor: 'relic', gradeFloor: 'veteran', rarityBoost: 160,
     desc: 'A Veteran-or-better Soldier and three items, one guaranteed Relic.' },
+  // Gear only (0.24.0): no Soldier, so it opens with a full Barracks. Priced to be the least BUC-efficient pack
+  // (~1.44 value per BUC at Store prices vs ~1.60 Elite, ~1.83 the rest; see test/vault-pack.mjs).
+  { id: 'vault',   name: 'Vault Crate',     price: 1400, soldiers: 0, items: 3, floor: 'relic', itemFloor: 'prototype', gradeFloor: null,
+    desc: 'Three pieces of high-end gear and no Soldier. Every item is Prototype or better, one guaranteed Relic.' },
 ];
 export const PACK_BY_ID = Object.fromEntries(PACKS.map(p => [p.id, p]));
 // Pity: after this many packs in a row without a Relic, the next pack's best item is a Relic.

@@ -230,10 +230,14 @@ export function sellItem(g, itemUid) {
 // Fixed-rarity specials packs may contain (not enemy weapons, not hidden eggs, not Xeno).
 const SPECIALS = ITEMS.filter(i => i.rarity && !i.enemyOnly && !i.hidden && i.rarity !== 'xeno');
 const rIdx = (r) => RARITY_ORDER.indexOf(r);
-function rollPackItem(rng, boost) {
-  if (rng.roll(SPECIAL_ITEM_PCT)) { const sp = SPECIALS[rng.int(SPECIALS.length)]; return { base: sp.id, rarity: sp.rarity, affixes: [] }; }
+// itemFloor: every item in the pack is at least this rarity (Vault Crate); specials below it are skipped.
+function rollPackItem(rng, boost, itemFloor = 'standard') {
+  if (rng.roll(SPECIAL_ITEM_PCT)) {
+    const pool = SPECIALS.filter(sp => rIdx(sp.rarity) >= rIdx(itemFloor));
+    if (pool.length) { const sp = pool[rng.int(pool.length)]; return { base: sp.id, rarity: sp.rarity, affixes: [] }; }
+  }
   const base = ROLLABLE_ITEMS[rng.int(ROLLABLE_ITEMS.length)];
-  return rollItem(rng, base.id, { rarityBoost: boost });
+  return rollItem(rng, base.id, { rarityBoost: boost, floor: itemFloor });
 }
 function rollGrade(rng, floorId) {
   const fi = GRADES.findIndex(x => x.id === floorId);
@@ -249,7 +253,7 @@ export function openPack(g, packId, now = Date.now()) {
   const rng = createRng(randomSeed());
   const boost = pack.rarityBoost || 100;
   const items = [];
-  for (let i = 0; i < pack.items; i++) items.push(rollPackItem(rng, boost));
+  for (let i = 0; i < pack.items; i++) items.push(rollPackItem(rng, boost, pack.itemFloor));
   // Guarantee the pack's rarity floor on its best item; pity forces a Relic.
   const pity = g.pity >= PITY_RELIC_AFTER;   // PITY_RELIC_AFTER packs in a row without a Relic -> this one has one
   const floor = pity && rIdx('relic') > rIdx(pack.floor) ? 'relic' : pack.floor;
