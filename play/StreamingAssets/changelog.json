@@ -1,5 +1,27 @@
 [
  {
+  "v": "0.24.0",
+  "date": "2026-11-28",
+  "items": [
+   "New in the Store: the Vault Crate (1,400 BUCs). Three pieces of high-end gear and no Soldier: every item is Prototype or better, and one is a guaranteed Relic.",
+   "It costs more per item than the other packs, but it's the surest way to get top gear, and it opens even when your Barracks are full."
+  ]
+ },
+ {
+  "v": "0.23.3",
+  "date": "2026-11-28",
+  "items": [
+   "Ship turrets now have anime art too, so every portrait and token in the game is in the same style."
+  ]
+ },
+ {
+  "v": "0.23.2",
+  "date": "2026-11-28",
+  "items": [
+   "Every portrait and token now uses the anime art style. The Painted style and the 🎨 switch at the top have been retired."
+  ]
+ },
+ {
   "v": "0.23.1",
   "date": "2026-11-28",
   "items": [
