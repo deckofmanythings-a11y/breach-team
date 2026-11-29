@@ -5,7 +5,9 @@
   --r-standard: #9aa4ad; --r-milspec: #4fa3ff; --r-prototype: #b26bff; --r-relic: #ffb02e; --r-xeno: #3dffb5;
 }
 * { box-sizing: border-box; }
-html, body { margin: 0; height: 100%; background: var(--bg); color: var(--text); font: 14px/1.45 Inter, system-ui, sans-serif; }
+html { height: 100%; }
+html, body { margin: 0; background: var(--bg); color: var(--text); font: 14px/1.45 Inter, system-ui, sans-serif; }
+body { min-height: 100%; }   /* not height: a fixed-height body let the sticky #topbar scroll away after one screen */
 body { background: radial-gradient(1200px 600px at 70% -10%, #13263a 0%, transparent 60%), var(--bg); }
 button { font: inherit; color: inherit; background: var(--panel2); border: 1px solid var(--line); border-radius: 6px; padding: 7px 12px; cursor: pointer; }
 button:hover:not(:disabled) { border-color: var(--accent2); }
@@ -313,3 +315,18 @@ body.gear-dragging .tip { display: none !important; }
 .preset { padding: 4px 10px; }
 .preset.on { border-color: var(--accent); background: rgba(255,176,46,.12); }
 .preset.add { border-style: dashed; }
+
+/* Deploy: at-a-glance summary of every choice, pinned under the top bar (0.24.1) */
+.deploy-sum { position: sticky; top: var(--topbar-h, 52px); z-index: 9; display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 14px;
+  padding: 8px; background: rgba(11,15,20,.94); border: 1px solid var(--line); border-radius: 10px; backdrop-filter: blur(6px); box-shadow: 0 6px 18px #0008; }
+.ds-chip { display: flex; flex-direction: column; align-items: flex-start; gap: 1px; padding: 4px 10px; min-width: 0; flex: 1 1 auto;
+  background: var(--panel); border: 1px solid var(--line); border-radius: 7px; text-align: left; line-height: 1.2; }
+.ds-chip:hover { border-color: var(--accent2); }
+.ds-l { font: 700 10px Rajdhani, sans-serif; letter-spacing: .08em; text-transform: uppercase; color: var(--dim); }
+.ds-v { font-size: 13px; font-weight: 600; white-space: nowrap; display: flex; align-items: center; gap: 4px; min-height: 22px; }
+.ds-star { color: var(--accent); letter-spacing: -1px; }
+.ds-sq { display: flex; } .ds-sq .avatar { margin-right: -4px; font-size: 10px; border-width: 2px; box-shadow: 0 0 0 1px var(--bg); }
+.ds-chip.warn { border-color: var(--warn); } .ds-chip.bad { border-color: var(--bad); }
+.section { scroll-margin-top: calc(var(--topbar-h, 52px) + 90px); }
+@media (max-width: 640px) { #topbar { position: static; }   /* phones: the tall wrapped top bar scrolls away, only the summary pins */
+  .deploy-sum { gap: 4px; padding: 6px; } .ds-chip { padding: 3px 7px; } .ds-v { font-size: 12px; } }

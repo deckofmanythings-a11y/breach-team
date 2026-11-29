@@ -4,7 +4,7 @@ import { el, esc, avatar, toast } from './ui.js';
 import { levelBadge } from './badges.js';
 import { SHIPS, SHIP_BY_ID } from '../data/ships.js';
 import { ENTRIES, RETREATS, ENTRY_BY_ID } from '../data/entries.js';
-import { TACTICS } from '../data/tactics.js';
+import { TACTICS, TACTIC_BY_ID } from '../data/tactics.js';
 import { FACTION_BY_ID } from '../data/factions.js';
 import { SPECIALTY_BY_ID } from '../data/specialties.js';
 import { simulate } from '../engine/battle.js';
@@ -60,8 +60,22 @@ export function renderDeploy(panel) {
   const retreatBody = (r) => `<div class="small dim">${esc(r.desc)}</div>` + (r.noRetreat ? `
     <div class="small" style="margin-top:4px">Level <b>${SUICIDE_SQUAD.minLevel}+</b> Soldiers only · ${'★'.repeat(SUICIDE_SQUAD.minTier)} ships and up</div>
     <div class="small" style="margin-top:2px">Pays <b style="color:var(--accent)">${SUICIDE_SQUAD.rewardPct}%</b> of the normal reward, and survivors earn <b>+${SUICIDE_SQUAD.xpBonusPct}%</b> XP. The crew knows you can't leave: full alarm from the start, a bigger crew and more reinforcements.</div>` : '');
+  // At-a-glance summary of every choice, pinned under the top bar while the page scrolls (0.24.1).
+  // Tap a part to jump to that section.
+  const ship = SHIP_BY_ID[contractMode ? contractMode.ship : p.ship];
+  const tac = TACTIC_BY_ID[p.tactic], ret = RETREATS.find(r => r.id === p.retreat);
+  const sumSquad = p.squad.map(id => G.soldierById(id)).filter(Boolean);
+  const chip = (i, label, body, cls = '') => `<button type="button" class="ds-chip ${cls}" data-jump="${i}"><span class="ds-l">${label}</span><span class="ds-v">${body}</span></button>`;
+  const summary = `<div class="deploy-sum">
+    ${chip(0, contractMode ? 'Contract' : 'Ship', ship ? `<span class="ds-star">${'★'.repeat(ship.tier)}</span> ${esc(contractMode ? contractMode.shipName : ship.name)} <span class="dim">· ${ship.reward}</span>` : '?', suicide && tooEasy ? 'bad' : '')}
+    ${chip(1, 'Entry', `${esc(entry.name)} <span class="dim">· ${maxOf(entry)} max</span>`)}
+    ${chip(2, `Squad ${p.squad.length}/${maxOf(entry)}`, sumSquad.length ? `<span class="ds-sq">${sumSquad.map(s => avatar(s, 22)).join('')}</span>` : '<span class="bad">none</span>', p.squad.length && p.squad.length < Math.min(3, maxOf(entry)) ? 'warn' : '')}
+    ${chip(3, 'Tactic', `${esc(tac?.name || '?')} <span class="dim">· ${suicide ? 'no retreat' : `out at ${tac?.retreatAt}%`}</span>`)}
+    ${chip(4, 'Retreat', suicide ? '<span class="bad">☠ Suicide Squad</span>' : esc(ret?.name || '?'), suicide ? 'bad' : '')}
+  </div>`;
   const wrap = el(`<div>
     <h2>Deploy</h2>
+    ${summary}
     ${contractMode ? `<div class="section banner info"><h3 style="margin:0">1 · 72-Hour Contract: ${esc(contractMode.shipName)}</h3><div class="small">Same ship and map for every commander for 72 hours. Your best score goes on the Ladder. <a href="#" id="nocontract">Cancel contract</a></div></div>` : `<div class="section"><h3>1 · Target ship</h3>${optCards(SHIPS, 'ship', s => `
       <div class="small">${'★'.repeat(s.tier)}${'☆'.repeat(3 - s.tier)} · ${FACTION_BY_ID[s.faction].name}</div>
       <div class="small dim">${esc(s.desc)}</div><div class="small" style="margin-top:4px">Reward <b style="color:var(--accent)">${s.reward}</b> BUCs</div>`)}</div>`}
@@ -74,6 +88,10 @@ export function renderDeploy(panel) {
     <div class="launchbar"><span class="small" id="warn"></span><span class="dim small">Permadeath is on: any Soldier who goes Down can die, on any ship.</span><button class="primary" id="go">Launch boarding action</button></div>
   </div>`);
 
+  const secs = wrap.querySelectorAll(':scope > .section');
+  for (const b of wrap.querySelectorAll('[data-jump]')) b.onclick = () => secs[+b.dataset.jump]?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  const tb = document.getElementById('topbar');   // the summary pins just below the (sticky) top bar
+  if (tb) document.documentElement.style.setProperty('--topbar-h', (getComputedStyle(tb).position === 'sticky' ? tb.offsetHeight : 0) + 'px');
   const ip = contractMode ? null : intelPanel(S, p.ship, suicide);   // Intel Room scouting
   if (ip) wrap.querySelector('.section').append(ip);
   for (const c of wrap.querySelectorAll('.card[data-k]')) c.onclick = () => { p[c.dataset.k] = c.dataset.v; persist(); renderDeploy(panel.replaceChildren() || panel); };
