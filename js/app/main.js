@@ -36,7 +36,7 @@ import { SECRET_SHIPS } from '../data/aliens.js';
 import './../render/tokens.js';
 import { DEFAULT_CLASS_ACCENTS, classAccent } from '../data/class-colors.js';
 
-export const APP_VERSION = '0.24.2';
+export const APP_VERSION = '0.24.3';
 document.getElementById('ver').textContent = `Ver. ${APP_VERSION} · engine v${ENGINE_VERSION}`;
 
 // Anime is the only portrait style now (0.23.2); also overrides a 'painted' choice saved on this device.
@@ -135,7 +135,7 @@ function authScreen() {
     ${api.authLinkError ? `<div class="bad small">${esc(api.authLinkError)}</div>` : ''}
     <form id="authf">
       ${recovering ? '' : '<label>Email<input type="email" id="em" autocomplete="email" required></label>'}
-      ${authMode === 'forgot' ? '' : `<label>${recovering ? 'New password' : 'Password'}<input type="password" id="pw" minlength="6" autocomplete="${authMode === 'signin' ? 'current-password' : 'new-password'}" required></label>`}
+      ${authMode === 'forgot' ? '' : `<label>${recovering ? 'New password' : 'Password'}<input type="password" id="pw" minlength="6" autocomplete="${authMode === 'signin' ? 'current-password' : 'new-password'}" required>${authMode === 'signup' || recovering ? '<span class="small dim">At least 6 characters.</span>' : ''}</label>`}
       <button class="primary" style="margin-top:12px;width:100%">${({ signin: 'Sign in', signup: 'Create account', forgot: 'Send reset email', recover: 'Save password' })[authMode]}</button>
       <div class="small" id="aerr" style="margin-top:8px"></div>
     </form>
@@ -154,7 +154,13 @@ function authScreen() {
     else if (authMode === 'signup') r = await api.signUp(em, pw);
     else if (authMode === 'forgot') { r = await api.resetPassword(em); if (!r.error) { err.className = 'small good'; err.textContent = 'Check your email for a reset link.'; return; } }
     else r = await api.sb.auth.updateUser({ password: pw });
-    if (r.error) { err.textContent = r.error.message; return; }
+    if (r.error) {
+      // The account is shared with our other games on the same server, so "already registered" is common: say what to do.
+      err.textContent = authMode === 'signup' && /already (registered|exists)/i.test(r.error.message)
+        ? 'That email already has an account (it may be from one of our other games). Sign in with that password, or use Forgot password.'
+        : r.error.message;
+      return;
+    }
     if (authMode === 'signup' && !r.data.session) { err.className = 'small good'; err.textContent = 'Check your email to confirm your account, then sign in.'; return; }
     authMode = 'signin';
     await start();

@@ -3,6 +3,9 @@
 import { el, esc, modal, closeModal } from './ui.js';
 
 export const CHANGELOG = [
+  { v: '0.24.3', date: '2026-11-30', items: [
+    "Creating an account now says when your email already has one (accounts are shared with our other games) and that passwords need at least 6 characters.",
+  ] },
   { v: '0.24.2', date: '2026-11-29', items: [
     "Breach Team 3D: every Soldier and enemy now carries their round portrait token above their head, so you can spot and tell apart everyone on even the darkest maps. Soldiers wear a ring in their squad colour, enemies in their faction's colour. You can turn them off in Settings.",
     "Breach Team 3D: the Bridge hold bar now sits at the top of the screen, so walls can no longer hide it.",
