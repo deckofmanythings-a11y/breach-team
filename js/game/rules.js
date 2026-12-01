@@ -25,6 +25,7 @@ import { SECRET_SHIPS } from '../data/aliens.js';
 import { weeklyContract, contractScore, recordStats, backfillStats, emptyStats } from './ladder.js';   // new file: avoids the stale-cache trap for new names
 import { EASTER_EGGS, EGG_BY_ID } from '../data/easter-eggs.js';
 import { ENGINE_VERSION } from '../data/version.js';
+import { normalizeSlots } from '../data/formation.js';
 import { PERK_LEVELS, xpToReach } from '../data/stats.js';
 import { COMMENDATIONS } from '../data/commendations.js';
 import { LOOK_COUNT } from '../data/looks.js';   // new file for new names
@@ -341,6 +342,11 @@ export function runMission(g, plan, now = Date.now()) {
   if (!ship || ship.secret || !entry || !TACTIC_BY_ID[plan.tactic] || !RETREAT_BY_ID[plan.retreat]) fail('Bad mission plan.');   // secret ships can't be picked
   const ids = Array.isArray(plan.squad) ? [...new Set(plan.squad)] : [];
   if (!ids.length) fail('Pick a squad.');
+  // Formation (v9): plan.slots[i] is plan.squad[i]'s cell on the 5x5 grid. A doubled uid drops its
+  // cell too; anything invalid falls back to single file down the centre, in list order.
+  const cells = Array.isArray(plan.slots) && Array.isArray(plan.squad) && plan.slots.length === plan.squad.length
+    ? plan.slots.filter((_, i) => plan.squad.indexOf(plan.squad[i]) === i) : null;
+  const slots = normalizeSlots(cells, ids.length);
   const ms = mothershipInput(g);
   const maxSquad = entryMaxSquad(entry, ms?.entry);
   if (ids.length > maxSquad) fail(`${entry.name} carries at most ${maxSquad}.`);
@@ -357,7 +363,7 @@ export function runMission(g, plan, now = Date.now()) {
   // contracts, which share one map, or a contact that turned out to be something else).
   const scouted = !contract && !planned && intelLevel(g) > 0;
   const input = { engineVersion: ENGINE_VERSION, seed: randomSeed(), ...(contract ? { mapSeed: contract.mapSeed, contractWeek: contract.week } : {}),
-    ...(scouted ? { mapSeed: scoutSeed(g, ship.id), scouted: true } : {}), ship: target.id, entry: entry.id, tactic: plan.tactic, retreat: plan.retreat, squad: squad.map(s => engineSoldier(g, s)), ...(ms ? { mothership: ms } : {}) };
+    ...(scouted ? { mapSeed: scoutSeed(g, ship.id), scouted: true } : {}), ship: target.id, entry: entry.id, tactic: plan.tactic, retreat: plan.retreat, squad: squad.map((s, i) => ({ ...engineSoldier(g, s), slot: slots[i] })), ...(ms ? { mothership: ms } : {}) };
   const battle = simulate(input);
   const after = rollAftermath(battle, input.squad, input.mothership);
   const report = applyMission(g, input, battle, after, target.name, now);

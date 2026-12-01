@@ -274,8 +274,29 @@ details.commend > div { margin-top: 6px; }
 /* Deploy: marching order */
 #squad .card { position: relative; }
 .tag.march-no { position: absolute; top: 6px; right: 6px; color: var(--accent); border-color: var(--accent); }
-.march-row { padding: 3px 0; border-top: 1px solid var(--line); gap: 6px; }
-.march-row:first-of-type { border-top: 0; }
+/* Deploy: 5x5 formation grid (engine v9). Row 0 = front, drawn at the top. */
+.formation { max-width: 380px; padding: 10px; }
+.fm-hint { margin: 2px 0 6px; line-height: 1.35; }
+.fm-tip { margin-top: 6px; }
+.fm-lab { font: 700 11px Rajdhani, sans-serif; letter-spacing: .1em; text-transform: uppercase; color: var(--accent); text-align: center; margin: 2px 0; }
+.fm-lab.rear { color: var(--dim); }
+.fm-grid { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 4px; user-select: none; -webkit-user-select: none; }
+.fm-cell { position: relative; aspect-ratio: 1; min-width: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px;
+  border: 1px dashed #2a3c50; border-radius: 7px; background: rgba(61,214,255,.03); overflow: hidden; cursor: pointer; }
+.fm-cell.front { border-color: rgba(255,176,46,.35); }
+.fm-cell.occ { border-style: solid; border-color: var(--line); background: var(--panel2); cursor: grab; touch-action: none; }
+.fm-cell .avatar { flex: none; font-size: 10px; border-width: 2px; pointer-events: none; }
+.fm-n { font-size: 11px; font-weight: 700; line-height: 1.1; max-width: 100%; padding: 0 2px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; pointer-events: none; }
+.fm-c { font-size: 9px; line-height: 1; color: var(--dim); max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; pointer-events: none; }
+.fm-cell.sel { outline: 2px solid var(--accent); outline-offset: 1px; }
+.fm-cell:focus-visible { outline: 2px solid var(--accent2); }
+.fm-cell.fm-src { opacity: .35; }
+.fm-cell.fm-hover { outline: 2px solid #6fd38a; box-shadow: 0 0 12px #6fd38a66; }
+.fm-x { position: absolute; top: 1px; right: 1px; padding: 0 4px; font-size: 10px; line-height: 15px; border-radius: 4px; }
+.fm-ghost { position: fixed; left: 0; top: 0; z-index: 1000; pointer-events: none; opacity: .9; filter: drop-shadow(0 6px 10px #000c); }
+.fm-ghost .avatar { width: 40px !important; height: 40px !important; }
+body:has(.fm-ghost), body:has(.fm-ghost) * { cursor: grabbing !important; }
+@media (max-width: 400px) { .formation { padding: 8px; } .fm-grid { gap: 3px; } .fm-cell .avatar { width: 24px !important; height: 24px !important; } .fm-n { font-size: 10px; } .fm-c { font-size: 8px; } }
 
 /* ---------- Gear icons on Soldier cards + inventory pool (drag and drop) ---------- */
 .gear-row { display: flex; gap: 6px; margin-bottom: 9px; }

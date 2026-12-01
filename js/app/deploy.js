@@ -14,7 +14,9 @@ import { holdCreds } from './creds-view.js';
 import { mothershipInput, entryMaxSquad } from '../data/mothership-rooms.js';
 import { SUICIDE_SQUAD, isSuicideSquad } from '../data/suicide-squad.js';
 import { intelPanel } from './intel-view.js?v=4';
-import { presetBar } from './squad-presets.js?v=1';
+import { presetBar } from './squad-presets.js?v=2';
+import { formationGrid, fitSlots, slotMap, sortByCell, planSlots, freeCell } from './formation-grid.js';
+import { cellRow, cellCol } from '../data/formation.js';
 
 const LAST = 'bt_last_deploy';
 let pick = null;
@@ -25,7 +27,7 @@ export const setContract = (c) => { contractMode = c; };
 function loadPick() {
   if (pick) return pick;
   try { pick = JSON.parse(localStorage.getItem(LAST)); } catch { pick = null; }
-  pick = { ship: 'hauler', entry: 'shuttle', tactic: 'balanced', retreat: 'teleport_recall', squad: [], ...(pick || {}) };
+  pick = { ship: 'hauler', entry: 'shuttle', tactic: 'balanced', retreat: 'teleport_recall', squad: [], slots: [], ...(pick || {}) };
   return pick;
 }
 
@@ -51,10 +53,15 @@ export function renderDeploy(panel) {
   const tooEasy = shipTier < SUICIDE_SQUAD.minTier;
   const eligible = (s) => !suicide || s.level >= SUICIDE_SQUAD.minLevel;
   const ready = S.soldiers.filter(G.canDeploy);
+  // Formation (engine v9): p.slots[i] is p.squad[i]'s cell on the 5x5 grid. Soldiers who stay keep
+  // their cell; anyone new (or a pick saved before the grid) fills in single file down the centre.
+  const prevCells = slotMap(p.squad, p.slots);
   p.squad = p.squad.filter(id => ready.some(s => s.uid === id && eligible(s)));
   const entry = ENTRY_BY_ID[p.entry];
   if (p.squad.length > maxOf(entry)) p.squad = p.squad.slice(0, maxOf(entry));
   if (!p.squad.length) p.squad = ready.filter(eligible).sort((a, b) => b.level - a.level).slice(0, maxOf(entry)).map(s => s.uid);
+  p.slots = fitSlots(p.squad, prevCells);
+  sortByCell(p);   // front row first, so the uid list (and the summary) reads front to back
 
   const optCards = (list, key, body) => `<div class="opt">${list.map(o => `<div class="card click ${p[key] === o.id ? 'sel' : ''}${o.noRetreat ? ' suicide' : ''}" data-k="${key}" data-v="${o.id}"><h4>${o.noRetreat ? '☠ ' : ''}${o.name}</h4>${body(o)}</div>`).join('')}</div>`;
   const retreatBody = (r) => `<div class="small dim">${esc(r.desc)}</div>` + (r.noRetreat ? `
@@ -64,7 +71,7 @@ export function renderDeploy(panel) {
   // Tap a part to jump to that section.
   const ship = SHIP_BY_ID[contractMode ? contractMode.ship : p.ship];
   const tac = TACTIC_BY_ID[p.tactic], ret = RETREATS.find(r => r.id === p.retreat);
-  const sumSquad = p.squad.map(id => G.soldierById(id)).filter(Boolean);
+  const sumSquad = p.squad.map(id => G.soldierById(id)).filter(Boolean);   // already front to back
   const chip = (i, label, body, cls = '') => `<button type="button" class="ds-chip ${cls}" data-jump="${i}"><span class="ds-l">${label}</span><span class="ds-v">${body}</span></button>`;
   const summary = `<div class="deploy-sum">
     ${chip(0, contractMode ? 'Contract' : 'Ship', ship ? `<span class="ds-star">${'★'.repeat(ship.tier)}</span> ${esc(contractMode ? contractMode.shipName : ship.name)} <span class="dim">· ${ship.reward}</span>` : '?', suicide && tooEasy ? 'bad' : '')}
@@ -81,7 +88,7 @@ export function renderDeploy(panel) {
       <div class="small dim">${esc(s.desc)}</div><div class="small" style="margin-top:4px">Reward <b style="color:var(--accent)">${s.reward}</b> BUCs</div>`)}</div>`}
     <div class="section"><h3>2 · Entry</h3>${optCards(ENTRIES, 'entry', e => `<div class="small">Squad of up to <b>${maxOf(e)}${maxOf(e) > e.maxSquad ? ' <span class="small good" title="Mothership upgrade">(+Mothership)</span>' : ''}</b></div><div class="small dim">${esc(e.desc)}</div>${entryPerks(e)}`)}</div>
     <div class="section"><h3>3 · Squad <span class="dim small" id="count"></span></h3><div class="grid" id="squad"></div>
-      <div class="card march" id="march" style="margin-top:8px"></div></div>
+      <div id="march" style="margin-top:8px"></div></div>
     <div class="section"><h3>4 · Tactic</h3>${optCards(TACTICS, 'tactic', t => `<div class="small dim">${esc(t.desc)}</div><div class="small" style="margin-top:4px">${suicide ? 'Suicide Squad: never retreats' : `Retreats at ${t.retreatAt}% casualties`}</div>`)}</div>
     <div class="section"><h3>5 · Retreat plan</h3>${optCards(retreats, 'retreat', retreatBody)}
       <div class="small dim" style="margin-top:6px">${suicide ? `<span class="bad"><b>No retreat.</b> The squad fights until it takes the bridge or nobody is left standing, with a 3-minute hard limit. If it fails, every Soldier deployed dies and their gear is lost.</span>` : `The retreat happens automatically if casualties pass your tactic's limit, or when the 90-second mission clock runs out. The clock pauses while anyone is on the bridge, and a squad that's winning when time runs out can dig in for more time: the higher its Grit, the better its chances.`}</div></div>
@@ -97,41 +104,28 @@ export function renderDeploy(panel) {
   for (const c of wrap.querySelectorAll('.card[data-k]')) c.onclick = () => { p[c.dataset.k] = c.dataset.v; persist(); renderDeploy(panel.replaceChildren() || panel); };
 
   const sq = wrap.querySelector('#squad');
+  const redraw = () => { const y = window.scrollY; persist(); renderDeploy(panel.replaceChildren() || panel); window.scrollTo(0, y); };
   sq.before(presetBar(p, { ready: (uid) => ready.some(s => s.uid === uid && eligible(s)), maxOf, persist, rerender: () => renderDeploy(panel.replaceChildren() || panel) }));
   if (!ready.length) sq.append(el('<div class="dim">Nobody is fit to deploy. Wait for injuries to heal, pay to heal them in the Barracks, or hire a Rookie.</div>'));
   for (const s of ready) {
     const on = p.squad.includes(s.uid);
     if (!eligible(s)) { sq.append(el(`<div class="card off" title="Suicide Squads take Level ${SUICIDE_SQUAD.minLevel}+ only"><div class="soldier-head">${avatar(s, 36)}${levelBadge(s.level, (s.colors || [])[1], 'sm')}<div><div class="name">${esc(s.name)}</div>
       <div class="small dim">Level ${SUICIDE_SQUAD.minLevel}+ only</div></div></div></div>`)); continue; }
-    const c = el(`<div class="card click ${on ? 'sel' : ''}">${on ? `<span class="tag march-no" title="Marching order">#${p.squad.indexOf(s.uid) + 1}</span>` : ''}<div class="soldier-head">${avatar(s, 36)}${levelBadge(s.level, (s.colors || [])[1], 'sm')}<div><div class="name">${esc(s.name)}</div>
+    const cell = on ? p.slots[p.squad.indexOf(s.uid)] : -1;
+    const c = el(`<div class="card click ${on ? 'sel' : ''}">${on ? `<span class="tag march-no" title="Formation: row ${cellRow(cell) + 1} (1 = front), column ${cellCol(cell) + 1}">Row ${cellRow(cell) + 1}</span>` : ''}<div class="soldier-head">${avatar(s, 36)}${levelBadge(s.level, (s.colors || [])[1], 'sm')}<div><div class="name">${esc(s.name)}</div>
       <div class="small dim">${SPECIALTY_BY_ID[s.specialty].name}${G.condition(s) === 'wounded' ? ' · <span class="warn">wounded</span>' : ''}</div></div></div></div>`);
     c.onclick = () => {
-      if (on) p.squad = p.squad.filter(id => id !== s.uid);
-      else if (p.squad.length < maxOf(entry)) p.squad.push(s.uid);
+      const i = p.squad.indexOf(s.uid);
+      if (on) { p.squad.splice(i, 1); p.slots.splice(i, 1); }   // frees their cell
+      else if (p.squad.length < maxOf(entry)) { p.squad.push(s.uid); p.slots.push(freeCell(p.slots)); }
       else { toast(`${entry.name} carries at most ${maxOf(entry)}.`); return; }
-      persist(); renderDeploy(panel.replaceChildren() || panel);
+      redraw();
     };
     sq.append(c);
   }
-  // Marching order: the order of p.squad is the order the squad moves in (engine v8). #1 is the point
-  // man: spawns closest to the Bridge and leads; nobody overtakes the Soldier ahead of them.
+  // Formation grid (engine v9): rows set the marching order, columns the spread in rooms.
   const march = wrap.querySelector('#march');
-  const redraw = () => { persist(); renderDeploy(panel.replaceChildren() || panel); };
-  if (p.squad.length > 1) {
-    march.innerHTML = `<div class="spread"><b>Marching order</b><button class="small" id="toughFirst" title="Highest HP + Armour up front, Medics at the back">Toughest first</button></div>
-      <div class="small dim" style="margin:2px 0 6px">#1 is the point man: lands closest to the Bridge and leads the way, so they usually draw first fire. Nobody overtakes the Soldier ahead of them.</div>`;
-    p.squad.forEach((id, i) => {
-      const s = G.soldierById(id); if (!s) return;
-      const row = el(`<div class="row march-row"><b style="width:24px">#${i + 1}</b>${avatar(s, 24)}<span style="flex:1">${esc(s.name)} <span class="small dim">${SPECIALTY_BY_ID[s.specialty].name}${i === 0 ? ' · point' : i === p.squad.length - 1 ? ' · rear' : ''}</span></span>
-        <button class="small" data-mv="-1" ${i === 0 ? 'disabled' : ''} title="Move up">▲</button><button class="small" data-mv="1" ${i === p.squad.length - 1 ? 'disabled' : ''} title="Move down">▼</button></div>`);
-      for (const b of row.querySelectorAll('[data-mv]')) b.onclick = () => { const j = i + +b.dataset.mv; [p.squad[i], p.squad[j]] = [p.squad[j], p.squad[i]]; redraw(); };
-      march.append(row);
-    });
-    march.querySelector('#toughFirst').onclick = () => {
-      const score = (id) => { const s = G.soldierById(id), st = G.effectiveStats(s); return (s.specialty === 'medic' ? -1000 : 0) + st.hp + st.arm * 2; };
-      p.squad = p.squad.slice().sort((a, b) => score(b) - score(a)); redraw();
-    };
-  } else march.remove();
+  if (p.squad.length) march.append(formationGrid(p, redraw)); else march.remove();
   const unavailable = S.soldiers.length - ready.length;
   wrap.querySelector('#count').textContent = `${p.squad.length}/${maxOf(entry)} selected${unavailable ? ` · ${unavailable} recovering or missing` : ''}`;
 
@@ -157,7 +151,7 @@ async function launch(panel) {
 There is no retreat. If the mission fails, every one of them dies and their gear is lost.`)) return;
   const go = document.getElementById('go'); if (go) { go.disabled = true; go.textContent = 'Launching…'; }
   let r;
-  try { r = await api.call('deploy', { plan: { ship: p.ship, contract: !!contractMode, entry: p.entry, tactic: p.tactic, retreat: p.retreat, squad: p.squad } }); contractMode = null; }
+  try { r = await api.call('deploy', { plan: { ship: p.ship, contract: !!contractMode, entry: p.entry, tactic: p.tactic, retreat: p.retreat, squad: p.squad, slots: planSlots(p.squad, p.slots) } }); contractMode = null; }
   catch (e) { toast(e.message); if (go) { go.disabled = false; go.textContent = 'Launch boarding action'; } return; }
   // The server fought the mission and saved the result. Hide the BUCs until playback ends,
   // then re-simulate from the server's input and check we got the same mission.

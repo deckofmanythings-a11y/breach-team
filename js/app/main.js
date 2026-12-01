@@ -6,7 +6,7 @@ import { el, esc, toast, modal, closeModal, avatar, statGrid, itemLabel, timeLef
 import { COMMENDATIONS } from '../data/commendations.js';
 import { renderCodex } from './codex.js';
 import { initWhatsNew } from './changelog.js';
-import { renderDeploy } from './deploy.js?v=22';
+import { renderDeploy } from './deploy.js?v=23';
 import { renderStore } from './store.js?v=7';
 import { renderLadder } from './ladder.js?v=11';
 import './../render/portrait.js';
@@ -22,7 +22,7 @@ import { itemIcon, slotIcon } from './item-icons.js';
 import { enableGearDrag } from './gear-drag.js';
 import { setArtStyle } from '../render/art-style.js';
 import { levelBadge } from './badges.js';
-import { setContract } from './deploy.js?v=22';
+import { setContract } from './deploy.js?v=23';
 import { SPECIALTIES, SPECIALTY_BY_ID, ABILITIES } from '../data/specialties.js';
 import { ITEM_BY_ID, SLOTS, RARITY_ORDER, RARITY_BY_ID, WEAPON_TYPES } from '../data/gear.js';
 import { INJURY_BY_ID } from '../data/injuries.js';
@@ -36,7 +36,7 @@ import { SECRET_SHIPS } from '../data/aliens.js';
 import './../render/tokens.js';
 import { DEFAULT_CLASS_ACCENTS, classAccent } from '../data/class-colors.js';
 
-export const APP_VERSION = '0.24.3';
+export const APP_VERSION = '0.25.0';
 document.getElementById('ver').textContent = `Ver. ${APP_VERSION} · engine v${ENGINE_VERSION}`;
 
 // Anime is the only portrait style now (0.23.2); also overrides a 'painted' choice saved on this device.
@@ -318,7 +318,7 @@ function listToolbar(key, prefs, defaults, fields, sorts, onChange) {
 }
 
 const BARRACKS_DEFAULTS = { spec: 'all', cond: 'all', q: '', sort: 'default', dir: 'desc' };
-const ARMORY_DEFAULTS = { slot: 'all', rarity: 'all', status: 'all', wtype: 'all', q: '', sort: 'default', dir: 'desc' };
+const ARMORY_DEFAULTS = { slot: 'all', rarity: 'all', status: 'all', wtype: 'all', cls: 'all', q: '', sort: 'default', dir: 'desc' };
 const cmpStr = (a, b) => String(a || '').localeCompare(String(b || ''), undefined, { sensitivity: 'base' });
 const cap = (s) => s[0].toUpperCase() + s.slice(1);
 
@@ -536,6 +536,7 @@ function renderArmory() {
   const SORTS = { rarity: rarOrd, name: iname, price: it => G.sellPrice(it) };
   const wtypes = [...new Set(S.items.map(it => ITEM_BY_ID[it.base]).filter(b => b.slot === 'weapon' && b.type).map(b => b.type))].sort();
   if (!wtypes.includes(prefs.wtype)) prefs.wtype = 'all';   // a saved type you no longer own would hide everything
+  if (!SPECIALTY_BY_ID[prefs.cls]) prefs.cls = 'all';
   const buildRow = (it) => {
     const who = G.equippedBy(it.uid);
     const row = el(`<div class="item"><span>${itemLabel(it)} <span class="dim small">${ITEM_BY_ID[it.base].slot}</span>${ITEM_BY_ID[it.base].flavor ? `<div class="small dim"><i>${esc(ITEM_BY_ID[it.base].flavor)}</i></div>` : ''}</span>
@@ -554,6 +555,7 @@ function renderArmory() {
       return (prefs.slot === 'all' || base.slot === prefs.slot) && (prefs.rarity === 'all' || it.rarity === prefs.rarity) &&
         (prefs.status === 'all' || (prefs.status === 'equipped' ? !!who : !who)) &&
         (prefs.wtype === 'all' || (base.slot === 'weapon' && base.type === prefs.wtype)) &&
+        (prefs.cls === 'all' || G.canWield({ specialty: prefs.cls }, it)) &&
         (!q || iname(it).toLowerCase().includes(q));
     });
     const dir = prefs.dir === 'asc' ? 1 : -1, key = SORTS[prefs.sort];
@@ -568,6 +570,8 @@ function renderArmory() {
     { k: 'rarity', label: 'Rarity', opts: [['all', 'All rarities'], ...RARITY_ORDER.map(r => [r, RARITY_BY_ID[r].name])] },
     { k: 'status', label: 'Status', opts: [['all', 'Equipped or not'], ['equipped', 'Equipped'], ['free', 'Not equipped']] },
     ...(wtypes.length ? [{ k: 'wtype', label: 'Weapon type', opts: [['all', 'All weapon types'], ...wtypes.map(w => [w, cap(w)])] }] : []),
+    // Usable by: same rule as equipping (G.canWield): only weapons are class-restricted.
+    { k: 'cls', label: 'Usable by', opts: [['all', 'Usable by any class'], ...SPECIALTIES.map(c => [c.id, `Usable by ${c.name}`])] },
     { k: 'q', label: 'Search name', search: true },
   ], [['default', 'Sort: Default'], ['rarity', 'Sort: Rarity'], ['name', 'Sort: Name'], ['price', 'Sort: Sell price']], apply);
   list.before(bar);

@@ -8,6 +8,7 @@ import { roomLevel, mothershipInput, entryMaxSquad } from '../data/mothership-ro
 import { isDamaged } from '../data/defense-events.js';
 import { itemMods, weaponProfile } from '../engine/progression.js';
 import { QUARTERMASTER, MAX_SQUAD_PRESETS, SQUAD_NAME_MAX } from '../data/quartermaster.js';
+import { validSlots } from '../data/formation.js';
 
 const fail = (m) => { throw new GameError(m); };
 
@@ -116,7 +117,14 @@ export function autoEquip(g, priority = []) {
 }
 
 // ---------- Squad presets ----------
-/** Replace the saved squad presets. Each: { id, name, entry, squad: [uids] } with squad size within the entry's seats. */
+/** slots (parallel to `raw`) for the Soldiers of `raw` that made it into `kept`, in kept's order; null unless that's a valid formation. */
+function keptSlots(raw, slots, kept) {
+  if (!Array.isArray(raw) || !Array.isArray(slots) || slots.length !== raw.length) return null;
+  return validSlots(kept.map(u => slots[raw.indexOf(u)]), kept.length);
+}
+
+/** Replace the saved squad presets. Each: { id, name, entry, squad: [uids], slots?: [cells] } with squad size within the entry's seats.
+ *  slots (the formation, data/formation.js) is parallel to squad; a bad one is dropped and the squad marches single file. */
 export function saveSquads(g, list) {
   if (!Array.isArray(list)) fail('Bad squad list.');
   if (list.length > MAX_SQUAD_PRESETS) fail(`You can save up to ${MAX_SQUAD_PRESETS} squads.`);
@@ -134,7 +142,8 @@ export function saveSquads(g, list) {
     let id = typeof p.id === 'string' && /^[a-z0-9]{1,16}$/.test(p.id) ? p.id : '';
     while (!id || ids.has(id)) id = 'q' + (ids.size + out.length + 1) + Math.random().toString(36).slice(2, 6);
     ids.add(id);
-    out.push({ id, name, entry: entry.id, squad });
+    const slots = keptSlots(p.squad, p.slots, squad);
+    out.push({ id, name, entry: entry.id, squad, ...(slots ? { slots } : {}) });
   }
   g.squads = out;
   return { squads: out.length };
@@ -147,5 +156,7 @@ export function presetView(g, p) {
   const alive = new Set(g.soldiers.map(s => s.uid));
   const max = entry ? entryMaxSquad(entry, msEntry) : 0;
   const squad = (p.squad || []).filter(u => alive.has(u));
-  return { ...p, squad: squad.slice(0, max), dropped: (p.squad || []).length - squad.length, trimmed: Math.max(0, squad.length - max), max };
+  const kept = squad.slice(0, max), slots = keptSlots(p.squad, p.slots, kept);   // the Soldiers who remain keep their cells
+  const { slots: _old, ...rest } = p;
+  return { ...rest, squad: kept, ...(slots ? { slots } : {}), dropped: (p.squad || []).length - squad.length, trimmed: Math.max(0, squad.length - max), max };
 }

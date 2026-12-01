@@ -30,6 +30,7 @@ import { buildMothershipMap } from './mothership-map.js';
 import { scoutPlan } from './scout.js';
 import { THREAT_BY_ID, DEFENSE, DEFEND_OBJECTIVE, waveBudget } from '../data/threats.js';
 import { stationRoom, defenseShip, HOME_ENTRY, HOME_RETREAT } from './defense-setup.js';
+import { normalizeSlots, cellRow, cellCol, CENTRE_COL } from '../data/formation.js';
 
 // Special-effect flags (perks, gear, tactics) the engine actually implements. test/data-check.mjs
 // warns about any flag in the data that isn't listed here, so nothing silently does nothing.
@@ -50,6 +51,18 @@ const SPOT_NOISE = 40;         // alarm added when an enemy first spots the squa
 const FORCE_DOOR_TICKS = 80;   // anyone can force a locked door, slowly
 const OPEN_DOOR_TICKS = 3;
 const REVIVE_HP_PCT = 30;
+// Formation (v9+). Every wait is bounded so a formation can never stall a mission.
+const FORMATION = {
+  rankGap: 3,        // a Soldier who is up to this many steps AHEAD of a more forward row holds to let it pass
+  rankWait: 24,      // ...but gives up after this many waits in a row,
+  rankFree: 40,      // and then ignores rank for this many ticks
+  sideAfter: 2,      // waits in a row before a waiting Soldier starts shuffling sideways to its place
+  entryYield: 8,     // ticks a Soldier yields a doorway to a tougher one, per room
+  reformLat: 1,      // tiles off its place across the room that still counts as formed up
+  reformWait: 12,    // ticks the front of the squad waits at a room's exit for the rest to form up (half on Blitz)
+  openerRange: 15,   // a ready Breacher / Tech this many steps from a locked door is called up to open it
+  openerWait: 40,    // ...and if they haven't started on it after this many ticks, the door is forced
+};
 const GRENADE = { charges: 2, dmg: [16, 24], range: 6, cd: 60, noise: 12 };   // Frag Grenades: blast hits the target tile + all 8 around it
 const SMOKE = { charges: 1, ticks: 60, triggerHpPct: 60 };                   // Smoke Grenades: popped automatically when hurt below 60% HP
 const STIM = { ticks: 40, dmgPct: 20 };                                        // Combat Stims
@@ -262,8 +275,17 @@ export function simulate(input) {
 
   const squad = [];
   const march = V >= 8 && !defend, marchSpawns = [];   // marching order (v8+)
+  // Formation (v9+): every Soldier has a cell on the 5x5 grid (data/formation.js). Rows are the
+  // marching order (row 0 = point), columns the place across a room (col 0 = left of the way forward).
+  const form = V >= 9 && !defend;
+  const slots = form ? normalizeSlots(input.squad.map(s => s.slot), input.squad.length) : null;
   for (const s of input.squad) {
     const u = soldierUnit(s);
+    if (form) {
+      const c = slots[squad.length];
+      u.row = cellRow(c); u.col = cellCol(c); u.fetch = -1;
+      u.rankWaited = 0; u.rankFree = 0; u.waited = 0; u.yieldAt = -9; u.yRoom = -2; u.yLeft = 0; u.rfLeft = 0;
+    }
     if (defend) {
       // Every 4th Soldier is on Bridge watch; the rest are at their usual stations.
       u.guard = squad.length % DEFENSE.guardEvery === DEFENSE.guardEvery - 1;
@@ -292,6 +314,8 @@ export function simulate(input) {
     const f = consoleField(), inRoom = marchSpawns.filter(m => !m[2]).map(m => m[0]);
     const spots = inRoom.map(u => idx(u.x, u.y)).sort((a, b) => f[a] - f[b] || a - b);
     for (const u of inRoom) occ[idx(u.x, u.y)] = -1;
+    // v9: the front rows get the closest tiles (within a row: nearest the centre column, then list order).
+    if (form) inRoom.sort((a, b) => a.row - b.row || Math.abs(a.col - CENTRE_COL) - Math.abs(b.col - CENTRE_COL) || a.id - b.id);
     inRoom.forEach((u, i) => { u.x = spots[i] % W; u.y = (spots[i] - u.x) / W; occ[spots[i]] = u.id; });
     for (const [u, room, late] of marchSpawns) { ev(0, 'spawn', u.id, 'S', u.kind, u.x, u.y); if (late) ev(0, 'scramble', u.id, room); }
   }
@@ -642,26 +666,91 @@ export function simulate(input) {
     return tp;
   }
 
-  // Try to step along field f. Returns true if the unit did something (moved, opened, waited on a door).
-  function stepAlong(u, f) {
-    const here = f[idx(u.x, u.y)];
-    if (here <= 0) return false;
-    let best = null, bestV = here;
+  // The free neighbouring tile that makes the most progress along f (first in DIRS order), or null.
+  // lat (v9 formation): among tiles that make the same progress, the one with the lowest lat(tile).
+  function bestStep(u, f, here, lat) {
+    let best = null, bestV = here, bestL = 0;
     for (const [dx, dy] of DIRS) {
       const nx = u.x + dx, ny = u.y + dy;
       if (nx < 0 || ny < 0 || nx >= W || ny >= map.h) continue;
       const k = idx(nx, ny), v = f[k];
-      if (v < 0 || v >= bestV) continue;
+      if (v < 0 || v > bestV || (v === bestV && !(lat && best && lat(k) < bestL))) continue;
       if (dx && dy && (!passable(u.x + dx, u.y) || !passable(u.x, u.y + dy))) continue;
       if (occ[k] >= 0) continue;
-      best = [nx, ny]; bestV = v;
+      best = [nx, ny]; bestV = v; if (lat) bestL = lat(k);
     }
-    if (!best) { u.busy = t + 3; return true; }   // blocked: wait a moment
+    return best;
+  }
+  // v9 formation: trade places with the squadmate standing on the best tile along f. mode 1: only
+  // with a Soldier from a row further back (the forward row passes) or one in the same row who is
+  // yielding a doorway to u; mode 2: with anyone (a door opener called to the front). Never with
+  // someone on a task. Both get a plain 'move' event.
+  function swapStep(u, f, here, mode) {
+    let m = null, mv = here;
+    for (const [dx, dy] of DIRS) {
+      const nx = u.x + dx, ny = u.y + dy;
+      if (nx < 0 || ny < 0 || nx >= W || ny >= map.h) continue;
+      const k = idx(nx, ny), v = f[k];
+      if (v < 0 || v >= mv || occ[k] < 0) continue;
+      if (dx && dy && (!passable(u.x + dx, u.y) || !passable(u.x, u.y + dy))) continue;
+      const p = units[occ[k]];
+      if (p.row === undefined || p.side !== 'S' || p.state !== 'active' || p.task || p.stunUntil > t || p.fetch >= 0) continue;
+      if (mode === 1 && !(p.row > u.row || (p.row === u.row && p.yieldAt >= t - 1 && goesFirst(u, p)))) continue;
+      m = p; mv = v;
+    }
+    if (!m) return false;
+    const ux = u.x, uy = u.y;
+    u.x = m.x; u.y = m.y; m.x = ux; m.y = uy;
+    occ[idx(u.x, u.y)] = u.id; occ[idx(m.x, m.y)] = m.id;
+    u.busy = t + moveTicks(u); m.busy = Math.max(m.busy, t + moveTicks(m));
+    ev(t, 'move', u.id, u.x, u.y); ev(t, 'move', m.id, m.x, m.y);
+    onEnter(u);
+    return true;
+  }
+  // v9 formation: a Soldier at a locked door calls up a squadmate who can open it properly: a
+  // Breacher with a charge ready, else a Tech with a hack ready. True = wait for them.
+  const doorCallAt = new Int32Array(map.doors.length).fill(-1), doorNoCall = new Uint8Array(map.doors.length);
+  const canOpen = (o, ab) => o.ability === ab && t >= o.cd;
+  function callOpener(u, d) {
+    if (doorNoCall[d.id] || canOpen(u, 'breach_charge') || canOpen(u, 'hack')) return false;
+    if (d.workBy >= 0 && d.workBy !== u.id && units[d.workBy].state === 'active' && units[d.workBy].task) return false;
+    const fd = field(d.x, d.y);
+    let o = null, od = 0;
+    for (const ab of ['breach_charge', 'hack']) {
+      for (const v of squad) {
+        if (v === u || v.state !== 'active' || v.task || !canOpen(v, ab) || v.panicUntil > t) continue;
+        const dist = fd[idx(v.x, v.y)];
+        if (dist < 0 || dist > FORMATION.openerRange) continue;
+        if (!o || dist < od) { o = v; od = dist; }
+      }
+      if (o) break;
+    }
+    if (!o) return false;
+    if (doorCallAt[d.id] < 0) doorCallAt[d.id] = t;
+    if (t - doorCallAt[d.id] >= FORMATION.openerWait) { doorNoCall[d.id] = 1; return false; }   // took too long: force it
+    for (const v of squad) if (v.fetch === d.id) v.fetch = -1;
+    o.fetch = d.id; u.busy = t + 2;
+    return true;
+  }
+
+  // Try to step along field f. Returns true if the unit did something (moved, opened, waited on a door).
+  // opt (v9 formation only): { lat, swap }, see bestStep / swapStep.
+  function stepAlong(u, f, opt) {
+    const here = f[idx(u.x, u.y)];
+    if (here <= 0) return false;
+    const best = bestStep(u, f, here, opt ? opt.lat : null);
+    if (!best) {   // blocked: wait a moment
+      if (opt && opt.swap && swapStep(u, f, here, opt.swap)) return true;
+      u.busy = t + 3; return true;
+    }
     const di = doorAt[idx(best[0], best[1])];
     if (di >= 0) {
       const d = map.doors[di];
       if (!d.open) {
-        if (d.locked && !(d.blast && u.side === 'S') && (u.side === 'S' || defend)) return workDoor(u, d);
+        if (d.locked && !(d.blast && u.side === 'S') && (u.side === 'S' || defend)) {
+          if (form && u.row !== undefined && !retreat.on && callOpener(u, d)) return true;
+          return workDoor(u, d);
+        }
         d.open = true; d.locked = false; u.busy = t + OPEN_DOOR_TICKS; ev(t, 'door', d.id, 'open', u.id);
         return true;
       }
@@ -965,10 +1054,135 @@ export function simulate(input) {
     u.busy = t + 4;
   }
 
+  // ---------- Formation (v9+) ----------
+  // Which way the squad is heading from (x, y): four steps along f, snapped to the nearer axis.
+  function travelDir(x, y, f) {
+    let cx = x, cy = y;
+    for (let i = 0; i < 4; i++) {
+      let bv = f[idx(cx, cy)], bx = -1, by = -1;
+      if (bv <= 0) break;
+      for (const [dx, dy] of DIRS) {
+        const nx = cx + dx, ny = cy + dy;
+        if (nx < 0 || ny < 0 || nx >= W || ny >= map.h) continue;
+        const v = f[idx(nx, ny)];
+        if (v < 0 || v >= bv) continue;
+        if (dx && dy && (!passable(cx + dx, cy) || !passable(cx, cy + dy))) continue;
+        bv = v; bx = nx; by = ny;
+      }
+      if (bx < 0) break;
+      cx = bx; cy = by;
+    }
+    const dx = cx - x, dy = cy - y;
+    if (!dx && !dy) return null;
+    return Math.abs(dx) >= Math.abs(dy) ? [Math.sign(dx), 0] : [0, Math.sign(dy)];
+  }
+  // How far a tile is from u's place ACROSS the room. The room's lead Soldier (front row, then
+  // nearest the Bridge) is the anchor and walks the shortest way; everyone else wants to be
+  // (own column - anchor's column) tiles to the right of the anchor's line of travel (negative =
+  // left; col 0 is the left flank). null = no preference (alone, the anchor, or not in a room).
+  function formLat(u, room, f) {
+    if (room < 0) return null;
+    let a = null, af = 0;
+    for (const p of squad) {
+      if (p.state !== 'active' || p.task || map.roomAt[idx(p.x, p.y)] !== room) continue;
+      const fp = f[idx(p.x, p.y)];
+      if (!a || p.row < a.row || (p.row === a.row && (fp < af || (fp === af && p.id < a.id)))) { a = p; af = fp; }
+    }
+    if (!a || a === u) return null;
+    const dir = travelDir(a.x, a.y, f);
+    if (!dir) return null;
+    const rx = -dir[1], ry = dir[0], ax = a.x, ay = a.y, want = u.col - a.col;   // (rx, ry) = to the right of the way forward
+    return (k) => { const x = k % W, y = (k - x) / W; return Math.abs((x - ax) * rx + (y - ay) * ry - want); };
+  }
+  // The free tile beside u (no closer to the Bridge, no further) that is nearer its place across the room, or -1.
+  function sideTile(u, f, d, room, lat) {
+    let best = -1, bl = lat(idx(u.x, u.y));
+    if (bl <= 0) return -1;
+    for (const [dx, dy] of DIRS) {
+      const nx = u.x + dx, ny = u.y + dy;
+      if (nx < 0 || ny < 0 || nx >= W || ny >= map.h) continue;
+      const k = idx(nx, ny);
+      if (f[k] !== d || occ[k] >= 0 || map.tiles[k] !== T_FLOOR || map.roomAt[k] !== room) continue;
+      if (dx && dy && (!passable(u.x + dx, u.y) || !passable(u.x, u.y + dy))) continue;
+      const l = lat(k);
+      if (l < bl) { bl = l; best = k; }
+    }
+    return best;
+  }
+  // While waiting: shuffle sideways toward the Soldier's place.
+  function sideStep(u, f, d, room, lat) {
+    const best = sideTile(u, f, d, room, lat);
+    if (best < 0) return false;
+    setPos(u, best % W, (best - (best % W)) / W);
+    u.busy = t + moveTicks(u);
+    ev(t, 'move', u.id, u.x, u.y);
+    return true;
+  }
+  // Who takes a doorway first: the more forward row, then the most HP, then nearest the centre column, then list order.
+  const goesFirst = (p, u) => p.row !== u.row ? p.row < u.row : p.hp !== u.hp ? p.hp > u.hp
+    : Math.abs(p.col - CENTRE_COL) !== Math.abs(u.col - CENTRE_COL) ? Math.abs(p.col - CENTRE_COL) < Math.abs(u.col - CENTRE_COL) : p.id < u.id;
+
+  function formAdvance(u, f, d) {
+    const room = map.roomAt[idx(u.x, u.y)];
+    // Called to a locked door: go straight there, past everyone (swapping places in a tight corridor).
+    if (u.fetch >= 0) {
+      const dr = map.doors[u.fetch];
+      const taken = dr.workBy >= 0 && dr.workBy !== u.id && units[dr.workBy].state === 'active' && units[dr.workBy].task;
+      if (dr.open || !dr.locked || taken || doorNoCall[dr.id] || !(canOpen(u, 'breach_charge') || canOpen(u, 'hack'))) u.fetch = -1;
+      else { if (!stepAlong(u, field(dr.x, dr.y), { swap: 2 })) u.busy = t + 3; return; }
+    }
+    const lat = formLat(u, room, f);
+    // Waiting: stand still; once the wait drags on (sideAfter waits in a row), shuffle sideways toward the Soldier's place.
+    const wait = (n) => { if (!(lat && ++u.waited > FORMATION.sideAfter && sideStep(u, f, d, room, lat))) u.busy = t + n; };
+    // Cohesion: wait for the rearmost squadmate.
+    let rear = 0;
+    for (const v of squad) if (v.state === 'active' && v !== u) rear = Math.max(rear, f[idx(v.x, v.y)]);
+    const coh = COHESION + (tactic.id === 'blitz' ? 3 : 0);
+    if (rear > 0 && d < rear - coh) return wait(4);
+    // Rank: stay behind every Soldier in a more forward row who is up and not on a task. Level with
+    // one, right behind one, or a few steps ahead of one close by = wait (they pass). Further ahead
+    // = carry on. Bounded: after rankWait waits in a row, rank is ignored for rankFree ticks.
+    if (t >= u.rankFree) {
+      let hold = false;
+      for (const p of squad) {
+        if (p === u || p.state !== 'active' || p.task || p.row >= u.row || p.fetch >= 0) continue;
+        const dp = f[idx(p.x, p.y)];
+        if (dp === d || (dp >= d - 1 && dp <= d + FORMATION.rankGap && cheb(p, u) <= FORMATION.rankGap + 2)) { hold = true; break; }
+      }
+      if (!hold) u.rankWaited = 0;
+      else if (u.rankWaited < FORMATION.rankWait) { u.rankWaited++; return wait(1); }
+      else { u.rankWaited = 0; u.rankFree = t + FORMATION.rankFree; }
+    }
+    // Leaving the room (next step is a doorway or another room)?
+    const next = room >= 0 ? bestStep(u, f, d, lat) : null;
+    if (next && (doorAt[idx(next[0], next[1])] >= 0 || map.roomAt[idx(next[0], next[1])] !== room)) {
+      if (u.yRoom !== room) { u.yRoom = room; u.yLeft = FORMATION.entryYield; u.rfLeft = tactic.id === 'blitz' ? FORMATION.reformWait >> 1 : FORMATION.reformWait; }
+      // Entry order: about to go through with a squadmate close by (level, or up to two steps behind), the one who goesFirst() does.
+      if (u.yLeft > 0 && squad.some(p => p !== u && p.state === 'active' && !p.task && p.stunUntil <= t && p.fetch < 0
+        && f[idx(p.x, p.y)] >= d && f[idx(p.x, p.y)] <= d + 2 && cheb(p, u) <= 3 && goesFirst(p, u))) { u.yLeft--; u.yieldAt = t; u.busy = t + 1; return; }
+      // Re-form: the front of the squad waits a moment for the rows behind it in this room to close up and find their places.
+      if (u.rfLeft > 0) {
+        let front = true, loose = false;
+        for (const p of squad) {
+          if (p === u || p.state !== 'active' || p.task || p.fetch >= 0 || map.roomAt[idx(p.x, p.y)] !== room) continue;
+          if (p.row < u.row) { front = false; break; }
+          if (p.row === u.row) continue;
+          const pl = formLat(p, room, f), pd = f[idx(p.x, p.y)];
+          // Loose = still catching up, or more than a tile off its place with room to shuffle over.
+          if (pd - d > Math.min(p.row - u.row, 3) + 1 || (FORMATION.reformLat && pl && pl(idx(p.x, p.y)) > FORMATION.reformLat && sideTile(p, f, pd, room, pl) >= 0)) loose = true;
+        }
+        if (front && loose) { u.rfLeft -= 2; u.busy = t + 2; return; }
+      }
+    }
+    u.waited = 0;
+    if (!stepAlong(u, f, { lat, swap: 1 })) u.busy = t + 4;
+  }
+
   function advance(u) {
     const f = consoleField();
     const d = f[idx(u.x, u.y)];
     if (map.roomAt[idx(u.x, u.y)] === map.bridge && d <= 2) { u.busy = t + 4; return; }
+    if (form) return formAdvance(u, f, d);
     // Cohesion: wait for the rearmost squadmate.
     let rear = 0;
     for (const v of squad) if (v.state === 'active' && v !== u) rear = Math.max(rear, f[idx(v.x, v.y)]);
