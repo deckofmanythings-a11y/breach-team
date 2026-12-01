@@ -12,6 +12,7 @@
   "data/economy.js",
   "data/entries.js",
   "data/factions.js",
+  "data/formation.js",
   "data/gear.js",
   "data/hazards.js",
   "data/hire-kit.js",
