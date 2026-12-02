@@ -195,5 +195,48 @@ const SIX = ['heavy', 'assault', 'marksman', 'medic', 'tech', 'breacher'];
   ok(!('slots' in Q.presetView(g, { id: 'x', name: 'Old', entry: 'shuttle', squad: ids })), 'presetView: no formation stays no formation');
 }
 
+// ---------- v10: strict row order at room entries, doorway clearing ----------
+{
+  // v9 missions (played live from 0.25.0) replay exactly: hashes recorded on the v9 engine.
+  const SH9 = ['hauler','raider','corvette','hive_ship','crystal_spire','void_hulk','gravity_vessel'], EN9 = ['shuttle','teleport','breach_pod','vent_crawl'];
+  const SP9 = ['assault','breacher','medic','tech','heavy','marksman','infiltrator'], SHAPE9 = [[2,7,12,17,22,21],[2,6,8,10,14,22],[1,3,7,11,13,17]];
+  const GOLD9 = { 0: 'e0764177', 6: '9d169796', 22: '92fb6f85', 57: '17203bc6', 90: '1d0150cb', 119: '843eb8c8' };
+  let bad9 = 0;
+  for (const [ns, h] of Object.entries(GOLD9)) {
+    const n = +ns, k = [6, 4, 4, 3][n % 4];
+    const sq = makeSquad(n, Array.from({ length: k }, (_, i) => SP9[(n + i) % 7]), 2 + n % 9, 'milspec').map((s, i) => ({ ...s, slot: SHAPE9[n % 3][i] }));
+    if (simulate({ engineVersion: 9, seed: 99 + n * 977, ship: SH9[n % 7], entry: EN9[n % 4], tactic: ['balanced','blitz','steady','stealthy','sharpshooting'][n % 5], retreat: 'teleport_recall', squad: sq }).hash !== h) bad9++;
+  }
+  ok(!bad9, `v9 missions replay unchanged (${bad9} of ${Object.keys(GOLD9).length} differ)`);
+
+  // Who goes into each new room first: count pairs from different rows entering out of order, v9 vs v10.
+  const outOfOrder = (V) => {
+    const SHAPES = [[2,7,12,17,22,21],[2,6,8,10,14,22],[1,3,7,11,13,17],[2,7,6,8,12,17]];
+    let pairs = 0, inv = 0;
+    for (let n = 0; n < Math.min(N, 80); n++) {
+      const shape = SHAPES[n % 4];
+      const squad = makeSquad(n, Array.from({ length: 6 }, (_, i) => SP9[(n + i) % 7]), 3 + n % 8, 'milspec').map((s, i) => ({ ...s, slot: shape[i] }));
+      const b = simulate({ engineVersion: V, seed: 7000 + n * 131, ship: ['hauler','raider','corvette','gravity_vessel','void_hulk'][n % 5], entry: 'shuttle', tactic: ['balanced','blitz','steady','stealthy'][n % 4], retreat: 'teleport_recall', squad });
+      const M = b.map, row = {}, room = {}, seen = {}, firstIn = {};
+      for (const e of b.events) {
+        if (e[1] === 'spawn' && e[3] === 'S' && e[2] < 6) { row[e[2]] = F.cellRow(shape[e[2]]); room[e[2]] = M.roomAt[e[6] * M.w + e[5]]; seen[e[2]] = new Set([room[e[2]]]); }
+        if (e[1] !== 'move' || !(e[2] in row)) continue;
+        const r = M.roomAt[e[4] * M.w + e[3]];
+        if (r < 0 || r === room[e[2]]) continue;
+        room[e[2]] = r;
+        if (seen[e[2]].has(r)) continue;
+        seen[e[2]].add(r); (firstIn[r] ||= []).push(e[2]);
+      }
+      for (const list of Object.values(firstIn)) for (let i = 0; i < list.length; i++) for (let j = i + 1; j < list.length; j++) {
+        if (row[list[i]] === row[list[j]]) continue; pairs++; if (row[list[i]] > row[list[j]]) inv++;
+      }
+    }
+    return inv / pairs;
+  };
+  const o9 = outOfOrder(9), o10 = outOfOrder(10);
+  if (VERBOSE) console.log(`room entries out of row order: v9 ${(100 * o9).toFixed(1)}%, v10 ${(100 * o10).toFixed(1)}%`);
+  ok(o10 < o9 * 0.7 && o10 < 0.035, `v10 enters rooms in row order (out of order: v9 ${(100 * o9).toFixed(1)}%, v10 ${(100 * o10).toFixed(1)}%)`);
+}
+
 console.log(fails ? `formation: ${fails} FAILED` : 'formation: all passed');
 process.exit(fails ? 1 : 0);

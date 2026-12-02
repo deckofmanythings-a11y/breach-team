@@ -3,6 +3,10 @@
 import { el, esc, modal, closeModal } from './ui.js';
 
 export const CHANGELOG = [
+  { v: '0.25.1', date: '2026-12-02', items: [
+    "Formation: Soldiers now go into each new room strictly in row order, front row first, even mid-fight. Within a row, the healthiest goes first.",
+    "The first Soldiers through a doorway move a couple of tiles into the room so the rest of the squad isn't stuck behind them.",
+  ] },
   { v: '0.25.0', date: '2026-11-30', items: [
     "Deploy: the marching order is now a 5×5 formation grid. Drag Soldiers into place (or tap one, then tap a square). Rows march front to back and nobody passes someone in a row ahead; in rooms the squad spreads out left and right by column.",
     "Entering a room, the front row goes first, and between Soldiers in the same row the one with the most health goes in first.",
