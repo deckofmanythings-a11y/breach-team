@@ -1,5 +1,13 @@
 [
  {
+  "v": "0.25.1",
+  "date": "2026-12-02",
+  "items": [
+   "Formation: Soldiers now go into each new room strictly in row order, front row first, even mid-fight. Within a row, the healthiest goes first.",
+   "The first Soldiers through a doorway move a couple of tiles into the room so the rest of the squad isn't stuck behind them."
+  ]
+ },
+ {
   "v": "0.25.0",
   "date": "2026-11-30",
   "items": [

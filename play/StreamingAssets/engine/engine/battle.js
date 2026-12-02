@@ -62,6 +62,8 @@ const FORMATION = {
   reformWait: 12,    // ticks the front of the squad waits at a room's exit for the rest to form up (half on Blitz)
   openerRange: 15,   // a ready Breacher / Tech this many steps from a locked door is called up to open it
   openerWait: 40,    // ...and if they haven't started on it after this many ticks, the door is forced
+  entryWait: 40,     // v10: ticks a Soldier holds at a doorway for a more forward row to go through first, per room
+  clearDepth: 2,     // v10: tiles a Soldier moves in past a doorway so the rest of the squad can follow
 };
 const GRENADE = { charges: 2, dmg: [16, 24], range: 6, cd: 60, noise: 12 };   // Frag Grenades: blast hits the target tile + all 8 around it
 const SMOKE = { charges: 1, ticks: 60, triggerHpPct: 60 };                   // Smoke Grenades: popped automatically when hurt below 60% HP
@@ -278,6 +280,7 @@ export function simulate(input) {
   // Formation (v9+): every Soldier has a cell on the 5x5 grid (data/formation.js). Rows are the
   // marching order (row 0 = point), columns the place across a room (col 0 = left of the way forward).
   const form = V >= 9 && !defend;
+  const strictEntry = V >= 10 && !defend;   // v10: room entry strictly by row; the first ones in clear the doorway
   const slots = form ? normalizeSlots(input.squad.map(s => s.slot), input.squad.length) : null;
   for (const s of input.squad) {
     const u = soldierUnit(s);
@@ -475,6 +478,7 @@ export function simulate(input) {
 
   function setPos(u, x, y) {
     occ[idx(u.x, u.y)] = -1; u.x = x; u.y = y; occ[idx(x, y)] = u.id;
+    if (strictEntry && u.side === 'S') { const r = map.roomAt[idx(x, y)]; if (r >= 0) (u.been ||= new Set()).add(r); }   // v10: rooms this Soldier has been in
   }
 
   // Spores: a Soldier may become Confused and fire at whoever is nearest, friend or foe.
@@ -963,11 +967,14 @@ export function simulate(input) {
       // Engage.
       const melee = u.w.melee;
       const pref = Math.max(1, Math.floor((u.w.range * tactic.rangePct) / 100));
-      if (melee ? dist > 1 : dist > u.w.range + 3) { if (stepAlong(u, field(tg.x, tg.y))) return; }
+      if (melee ? dist > 1 : dist > u.w.range + 3) {
+        if (chaseHeld(u, field(tg.x, tg.y))) { u.busy = t + 2; return; }   // v10: let the forward rows go in first
+        if (stepAlong(u, field(tg.x, tg.y))) return;
+      }
       if (!melee && rng.roll(tactic.coverUse) && seekCover(u, tg, false)) return;
       if (!melee && dist > pref && rng.roll(tactic.aggression)) {
         const before = u.x * 1000 + u.y;
-        if (stepAlong(u, field(tg.x, tg.y))) {
+        if (!chaseHeld(u, field(tg.x, tg.y)) && stepAlong(u, field(tg.x, tg.y))) {
           // Run and Gun: fire on the move (the shot doesn't add any time).
           if (u.flags.runAndGun && before !== u.x * 1000 + u.y && tg.state === 'active' && los(u.x, u.y, tg.x, tg.y)) { const keep = u.busy; shoot(u, tg); u.busy = keep; }
           return;
@@ -1109,6 +1116,39 @@ export function simulate(input) {
     }
     return best;
   }
+  // v10: a Soldier who would stand in or just inside a doorway while squadmates are still to come through it
+  // moves further into the room instead (forward first, then toward its place across the room).
+  function clearDoorway(u, f, d, room, lat) {
+    const here = idx(u.x, u.y);
+    let door = null;
+    for (const dr of map.doors) {
+      const dd = cheb(u, dr);
+      if (dd >= FORMATION.clearDepth || f[idx(dr.x, dr.y)] < d) continue;   // far enough in, or the door ahead
+      if (!squad.some(p => p !== u && p.state === 'active' && !p.task && f[idx(p.x, p.y)] >= f[idx(dr.x, dr.y)] && cheb(p, dr) <= 8)) continue;
+      if (!door || dd < cheb(u, door)) door = dr;
+    }
+    if (!door) return false;
+    const into = room >= 0 ? room : -2;
+    let best = -1, bk = null;
+    for (const [dx, dy] of DIRS) {
+      const nx = u.x + dx, ny = u.y + dy;
+      if (nx < 0 || ny < 0 || nx >= W || ny >= map.h) continue;
+      const k = idx(nx, ny);
+      if (occ[k] >= 0 || map.tiles[k] !== T_FLOOR || doorAt[k] >= 0 || f[k] < 0) continue;
+      if (into !== -2 && map.roomAt[k] !== into) continue;
+      if (dx && dy && (!passable(u.x + dx, u.y) || !passable(u.x, u.y + dy))) continue;
+      const away = Math.max(Math.abs(nx - door.x), Math.abs(ny - door.y));
+      if (away <= cheb(u, door) && doorAt[here] < 0) continue;   // must get further from the doorway
+      const key = [-away, f[k], lat ? lat(k) : 0, k];
+      if (!bk || key[0] < bk[0] || (key[0] === bk[0] && (key[1] < bk[1] || (key[1] === bk[1] && (key[2] < bk[2] || (key[2] === bk[2] && key[3] < bk[3])))))) { bk = key; best = k; }
+    }
+    if (best < 0) return false;
+    setPos(u, best % W, (best - (best % W)) / W);
+    u.busy = t + moveTicks(u);
+    ev(t, 'move', u.id, u.x, u.y);
+    onEnter(u);
+    return true;
+  }
   // While waiting: shuffle sideways toward the Soldier's place.
   function sideStep(u, f, d, room, lat) {
     const best = sideTile(u, f, d, room, lat);
@@ -1122,6 +1162,29 @@ export function simulate(input) {
   const goesFirst = (p, u) => p.row !== u.row ? p.row < u.row : p.hp !== u.hp ? p.hp > u.hp
     : Math.abs(p.col - CENTRE_COL) !== Math.abs(u.col - CENTRE_COL) ? Math.abs(p.col - CENTRE_COL) < Math.abs(u.col - CENTRE_COL) : p.id < u.id;
 
+  // v10: would u's step to `next` take it into a room ahead of a Soldier in a more forward row who is up, free and
+  // hasn't been in that room yet? (sameRow: also yield to a same-row Soldier close by who goesFirst().) Bounded per room.
+  function entryHeld(u, f, d, room, next, sameRow) {
+    const nk = idx(next[0], next[1]), nd = doorAt[nk];
+    const into = nd >= 0 ? (map.doors[nd].a === room ? map.doors[nd].b : map.doors[nd].a) : map.roomAt[nk];
+    if (into < 0 || into === room) return false;
+    if (u.yRoom !== room) { u.yRoom = room; u.yLeft = FORMATION.entryWait; u.rfLeft = tactic.id === 'blitz' ? FORMATION.reformWait >> 1 : FORMATION.reformWait; }
+    if (u.yLeft <= 0) return false;
+    const through = (p) => map.roomAt[idx(p.x, p.y)] === into || (p.been && p.been.has(into));
+    if (!squad.some(p => p !== u && p.state === 'active' && !p.task && p.stunUntil <= t && p.fetch < 0 && !(p.panicUntil > t) && !through(p)
+      && (p.row < u.row || (sameRow && p.row === u.row && f[idx(p.x, p.y)] >= d && f[idx(p.x, p.y)] <= d + 2 && cheb(p, u) <= 3 && goesFirst(p, u))))) return false;
+    u.yLeft--; u.yieldAt = t;
+    return true;
+  }
+  // v10, in a fight: the next step toward the target would break the row order into a new room.
+  function chaseHeld(u, tf) {
+    if (!strictEntry || u.row === undefined || u.fetch >= 0 || retreat.on) return false;
+    const room = map.roomAt[idx(u.x, u.y)], here = tf[idx(u.x, u.y)];
+    if (room < 0 || here <= 0) return false;
+    const next = bestStep(u, tf, here, null);
+    return !!next && entryHeld(u, consoleField(), consoleField()[idx(u.x, u.y)], room, next, false);
+  }
+
   function formAdvance(u, f, d) {
     const room = map.roomAt[idx(u.x, u.y)];
     // Called to a locked door: go straight there, past everyone (swapping places in a tight corridor).
@@ -1133,7 +1196,10 @@ export function simulate(input) {
     }
     const lat = formLat(u, room, f);
     // Waiting: stand still; once the wait drags on (sideAfter waits in a row), shuffle sideways toward the Soldier's place.
-    const wait = (n) => { if (!(lat && ++u.waited > FORMATION.sideAfter && sideStep(u, f, d, room, lat))) u.busy = t + n; };
+    const wait = (n) => {
+      if (strictEntry && clearDoorway(u, f, d, room, lat)) return;
+      if (!(lat && ++u.waited > FORMATION.sideAfter && sideStep(u, f, d, room, lat))) u.busy = t + n;
+    };
     // Cohesion: wait for the rearmost squadmate.
     let rear = 0;
     for (const v of squad) if (v.state === 'active' && v !== u) rear = Math.max(rear, f[idx(v.x, v.y)]);
@@ -1156,9 +1222,12 @@ export function simulate(input) {
     // Leaving the room (next step is a doorway or another room)?
     const next = room >= 0 ? bestStep(u, f, d, lat) : null;
     if (next && (doorAt[idx(next[0], next[1])] >= 0 || map.roomAt[idx(next[0], next[1])] !== room)) {
-      if (u.yRoom !== room) { u.yRoom = room; u.yLeft = FORMATION.entryYield; u.rfLeft = tactic.id === 'blitz' ? FORMATION.reformWait >> 1 : FORMATION.reformWait; }
-      // Entry order: about to go through with a squadmate close by (level, or up to two steps behind), the one who goesFirst() does.
-      if (u.yLeft > 0 && squad.some(p => p !== u && p.state === 'active' && !p.task && p.stunUntil <= t && p.fetch < 0
+      if (u.yRoom !== room) { u.yRoom = room; u.yLeft = strictEntry ? FORMATION.entryWait : FORMATION.entryYield; u.rfLeft = tactic.id === 'blitz' ? FORMATION.reformWait >> 1 : FORMATION.reformWait; }
+      // v10 entry order: nobody goes through ahead of a Soldier in a more forward row who is up, free and not yet
+      // through (whatever the distance), and within a row the one who goesFirst() does. Bounded by entryWait.
+      if (strictEntry) {
+        if (entryHeld(u, f, d, room, next, true)) return wait(1);
+      } else if (u.yLeft > 0 && squad.some(p => p !== u && p.state === 'active' && !p.task && p.stunUntil <= t && p.fetch < 0
         && f[idx(p.x, p.y)] >= d && f[idx(p.x, p.y)] <= d + 2 && cheb(p, u) <= 3 && goesFirst(p, u))) { u.yLeft--; u.yieldAt = t; u.busy = t + 1; return; }
       // Re-form: the front of the squad waits a moment for the rows behind it in this room to close up and find their places.
       if (u.rfLeft > 0) {
@@ -1171,7 +1240,7 @@ export function simulate(input) {
           // Loose = still catching up, or more than a tile off its place with room to shuffle over.
           if (pd - d > Math.min(p.row - u.row, 3) + 1 || (FORMATION.reformLat && pl && pl(idx(p.x, p.y)) > FORMATION.reformLat && sideTile(p, f, pd, room, pl) >= 0)) loose = true;
         }
-        if (front && loose) { u.rfLeft -= 2; u.busy = t + 2; return; }
+        if (front && loose) { u.rfLeft -= 2; if (strictEntry) return wait(2); u.busy = t + 2; return; }
       }
     }
     u.waited = 0;
