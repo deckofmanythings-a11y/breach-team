@@ -1,5 +1,19 @@
 [
  {
+  "v": "0.26.3",
+  "date": "2026-12-04",
+  "items": [
+   "Windows and browser 3D apps: fixed the Imperial Assault Squad skin hiding the ship, walls, floors and 3D models in battle."
+  ]
+ },
+ {
+  "v": "0.26.2",
+  "date": "2026-12-04",
+  "items": [
+   "Imperial Assault Squad: new Face 1 portraits for the Imperial Officer."
+  ]
+ },
+ {
   "v": "0.26.1",
   "date": "2026-12-04",
   "items": [
