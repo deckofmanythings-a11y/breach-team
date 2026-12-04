@@ -20,8 +20,25 @@ import { DEFAULT_CLASS_ACCENTS } from './data/class-colors.js';
 import { MS_ROOMS, mothershipInput, entryMaxSquad } from './data/mothership-rooms.js';
 import { EASTER_EGGS } from './data/easter-eggs.js';
 import { condition, canDeploy, effectiveStats } from './game/rules.js';
+import { SKINS, SKIN_BY_ID, DEFAULT_SKIN } from './skins/registry.js';
+import { applySkin } from './skins/apply.js';
 
 const list = (a) => Array.from(a);
+
+// ---------- Skins (js/skins): a pure reskin of names, text and portraits ----------
+// Every skin the player can pick: [{id, name, blurb, logo}] ('breach' = the base game, logo BREACH TEAM).
+export function skinsJson() {
+  return JSON.stringify({ defaultSkin: DEFAULT_SKIN,
+    skins: SKINS.map(s => ({ id: s.id, name: s.name, blurb: s.blurb, logo: (s.skin && s.skin.logo) || ['BREACH', 'TEAM'] })) });
+}
+
+// Renames the live data tables in place and returns the phrase pairs [[from, to], ...] the C# side turns into
+// its on-screen text replacer. Call ONCE per engine, before anything reads the catalog (applySkin throws on a
+// second call). Unknown ids and the base game return [].
+export function applySkinJson(id) {
+  const s = SKIN_BY_ID[id];
+  return JSON.stringify(s && s.skin ? applySkin(s.skin) : []);
+}
 
 // Battle + map in one payload. Typed arrays become plain arrays; graph-distance helpers are dropped.
 export function simulateJson(inputJson) {
