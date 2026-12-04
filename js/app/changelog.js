@@ -3,6 +3,9 @@
 import { el, esc, modal, closeModal } from './ui.js';
 
 export const CHANGELOG = [
+  { v: '0.26.1', date: '2026-12-04', items: [
+    "Imperial Assault Squad: new \"Helmet\" portraits for the Stormtrooper, Shock Trooper, Scout Trooper, Field Medic, Heavy Trooper and Death Trooper.",
+  ] },
   { v: '0.26.0', date: '2026-12-03', items: [
     "New: Skins. The Skin button in the top bar switches the whole game's look and names without touching your save or the rules.",
     "First skin: Imperial Assault Squad. Your squad is Stormtroopers, Shock Troopers, Scout Troopers, Field Medics, Imperial Officers, Heavy Troopers and Death Troopers, boarding Rebel and pirate ships from a Star Destroyer. Every weapon, piece of armor, implant and medal has a new name, there are new portraits and an Imperial colour scheme. Pick \"Helmet\" as a Trooper's face to show the classic helmet.",

@@ -1,6 +1,7 @@
 # A skin's portrait set: copy one raw render per token from tools/art/<RAW_DIR>/ into assets/<OUT_DIR>/<id>.jpg,
 # cropped like the anime set (pick-anime.py) and 256x256.
 # Usage: python tools/art/pick-skin.py imperial
+# Hand-supplied portraits in tools/art/skins/<skin>-overrides/<id>.jpg replace the render for that id.
 # Picks: tools/art/skins/<skin>-picks.json ({"id": seed}) where set, else the render with the highest seed
 # (re-rolls use a higher --seed, so the newest roll wins). "exclude": [ids] falls back to the anime art in game.
 import os, re, sys, json
@@ -35,4 +36,11 @@ for i, (seed, f) in sorted(best.items()):
     x0 = CROP['cx'] * w - s / 2; y0 = max(0, CROP['cy'] * h - s / 2)
     im.crop((round(x0), round(y0), round(x0 + s), round(y0 + s))).resize((SIZE, SIZE), Image.LANCZOS) \
       .save(os.path.join(OUT, i + '.jpg'), quality=88)
-print(len(best), 'tokens written to', os.path.normpath(OUT))
+# Hand-supplied portraits (tools/art/skins/<skin>-overrides/<id>.jpg, already 256px token crops) win over renders.
+OVR = os.path.join(HERE, 'skins', skin + '-overrides')
+n_ovr = 0
+if os.path.isdir(OVR):
+    for f in os.listdir(OVR):
+        if f.endswith('.jpg'):
+            Image.open(os.path.join(OVR, f)).convert('RGB').resize((SIZE, SIZE), Image.LANCZOS).save(os.path.join(OUT, f), quality=90); n_ovr += 1
+print(len(best), 'tokens written to', os.path.normpath(OUT), f'({n_ovr} replaced by hand-supplied portraits)')
