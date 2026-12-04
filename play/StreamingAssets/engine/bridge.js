@@ -31,7 +31,7 @@ const list = (a) => Array.from(a);
 export function skinsJson() {
   return JSON.stringify({ defaultSkin: DEFAULT_SKIN,
     skins: SKINS.map(s => ({ id: s.id, name: s.name, blurb: s.blurb, logo: (s.skin && s.skin.logo) || ['BREACH', 'TEAM'],
-      designations: !!(s.skin && s.skin.designations) })) });
+      designations: !!(s.skin && s.skin.designations), helmetOnly: !!(s.skin && s.skin.helmetOnly) })) });
 }
 
 // Renames the live data tables in place and returns the phrase pairs [[from, to], ...] the C# side turns into

@@ -12,6 +12,7 @@ export default {
   tokensV: 4,
   tokenIds: '^(soldier-|pirate_|corp_|mil_|sys_)',   // the portraits this skin draws (tools/art/skins/imperial.mjs); others use the base art
   css: 'css/skin-imperial.css',
+  helmetOnly: true,     // every Trooper shows their class's helmet portrait; the Face picker is hidden
   designations: true,   // Soldier names shown as trooper designations ('KX-48213'), see apply.js designation()
   keep: ['Tech'],
   terms: [
@@ -27,7 +28,7 @@ export default {
     ['Assault Plate', 'Purge Trooper Plate'], ['Flak Vest', 'Navy Trooper Vest'], ['Frag Grenades', 'Thermal Detonators'],
     ['Defense Turrets', 'Blaster Turrets'],
     ['Marines', 'Commandos'],
-    ['Breachers', 'Special Forces'], ['Marksmen', 'Scout Troopers'], ['Medics', 'Stormtrooper Medics'], ['Infiltrators', 'Shadow Troopers'], ['Techs', 'Imperial Officers'],
+    ['Breachers', 'Special Forces'], ['Marksmen', 'Scout Troopers'], ['Medics', 'Stormtrooper Medics'], ['Infiltrators', 'Shadow Troopers'], ['Techs', 'Imperial Officers'], ['or Tech', 'or Imperial Officer'],
     // Threat names the server lower-cases into memorial notes ("Fell defending ... against a fleet marine strike team").
     ['corporate repo team', 'Rebel salvage team'], ['rebel salvage team', 'Rebel salvage team'],
     ['fleet marine strike team', 'Rebel SpecForces strike team'], ['rebel specforces strike team', 'Rebel SpecForces strike team'],
