@@ -27,7 +27,7 @@ export default {
     ['Assault Plate', 'Purge Trooper Plate'], ['Flak Vest', 'Navy Trooper Vest'], ['Frag Grenades', 'Thermal Detonators'],
     ['Defense Turrets', 'Blaster Turrets'],
     ['Marines', 'Commandos'],
-    ['Breachers', 'Special Forces'], ['Marksmen', 'Scout Troopers'], ['Medics', 'Stormtrooper Medics'], ['Infiltrators', 'Shadow Troopers'],
+    ['Breachers', 'Special Forces'], ['Marksmen', 'Scout Troopers'], ['Medics', 'Stormtrooper Medics'], ['Infiltrators', 'Shadow Troopers'], ['Techs', 'Imperial Officers'],
     // Threat names the server lower-cases into memorial notes ("Fell defending ... against a fleet marine strike team").
     ['corporate repo team', 'Rebel salvage team'], ['rebel salvage team', 'Rebel salvage team'],
     ['fleet marine strike team', 'Rebel SpecForces strike team'], ['rebel specforces strike team', 'Rebel SpecForces strike team'],

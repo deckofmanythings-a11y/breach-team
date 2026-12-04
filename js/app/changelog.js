@@ -4,7 +4,7 @@ import { el, esc, modal, closeModal } from './ui.js';
 
 export const CHANGELOG = [
   { v: '0.27.1', date: '2026-12-04', items: [
-    "Imperial Assault Squad: Teleport is now Zero-G Breach and Teleport Recall is Zero-G Evac (the Teleporter Array is the EVA Prep Bay).",
+    "Imperial Assault Squad: the teleport entry and recall are now Zero-G Breach and Zero-G Evac, with a matching EVA Prep Bay.",
     "Imperial Assault Squad: Barracks search also finds Troopers by designation, and the Formation grid shows designations for Troopers without a callsign.",
     "Links can open the game in a skin: add ?skin=imperial to the address.",
   ] },
