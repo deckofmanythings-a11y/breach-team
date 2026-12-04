@@ -37,10 +37,15 @@
 <div id="modal" hidden></div>
 <div id="toast" hidden></div>
 <script>
-  // A link can pick the skin: ?skin=imperial (e.g. a pitch link for a new player). Saved like a Skin picker choice
-  // before the app starts (js/app/skin.js reads it; an unknown id falls back to the base game).
-  try { const k = new URLSearchParams(location.search).get('skin'); if (k && /^[a-z0-9_-]{1,24}$/.test(k)) localStorage.setItem('bt.skin', k); } catch (e) { /* storage unavailable */ }
+  // Skin before the app starts (js/app/skin.js reads bt.skin). A link can pick one: ?skin=breach for the original
+  // Breach Team, ?skin=imperial ... (saved like a Skin picker choice). With no link and no saved choice the game
+  // opens in Imperial Assault Squad. An unknown id falls back to the registry default (Imperial).
+  try {
+    const k = new URLSearchParams(location.search).get('skin');
+    if (k && /^[a-z0-9_-]{1,24}$/.test(k)) localStorage.setItem('bt.skin', k);
+    else if (!localStorage.getItem('bt.skin')) localStorage.setItem('bt.skin', 'imperial');
+  } catch (e) { /* storage unavailable */ }
 </script>
-<script type="module" src="js/app/main.js?v=56"></script>
+<script type="module" src="js/app/main.js?v=57"></script>
 </body>
 </html>

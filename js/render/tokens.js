@@ -5,7 +5,7 @@
 // Portraits in assets/tokens/ are already cropped to the token framing (tools/art/pick.py).
 
 import { artStyle, animeSrc } from './art-style.js';
-import { skinTokenSrc } from '../app/skin.js?v=2';
+import { skinTokenSrc, skin } from '../app/skin.js?v=2';
 
 export const TOKEN_PX = 128;                                   // canvas size of a finished token
 export const RAW_CROP = { cx: 0.5, cy: 0.40, size: 0.78 };     // framing for uncropped raw renders (tools/art)
@@ -16,7 +16,9 @@ export const FACTION_RING = { pirates: '#c4581c', corpsec: '#1fb5a8', military: 
   hive: '#9b5cff', mycelid: '#9ee86a', lattice: '#7f8cff', wraith: '#e8e8ff', drifters: '#3dd6ff', thrall: '#5dff6a' };
 export const tokenSrc = (id) => new URL(`../../assets/tokens/${id}.jpg?v=${ASSET_V}`, import.meta.url).href;
 export const floorSrc = (faction) => new URL(`../../assets/floors/floor-${faction}.jpg?v=${ASSET_V}`, import.meta.url).href;
-export const soldierTokenId = (s) => s.portrait || `soldier-${s.specialty}-${s.sex === 'f' ? 'f' : 'm'}${+s.look ? '-' + +s.look : ''}`;
+// A helmetOnly skin (imperial) shows every Soldier as their class's helmet portrait: no face looks, no special portraits.
+export const soldierTokenId = (s) => skin?.helmetOnly ? `soldier-${s.specialty}-${s.sex === 'f' ? 'f' : 'm'}`
+  : s.portrait || `soldier-${s.specialty}-${s.sex === 'f' ? 'f' : 'm'}${+s.look ? '-' + +s.look : ''}`;
 
 const imgCache = new Map();
 export function loadImage(src) {

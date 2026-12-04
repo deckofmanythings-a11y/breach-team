@@ -1,6 +1,6 @@
 // Breach Team client. The server (boarding-api) owns each player's save; this file renders it
 // and sends actions. Missions are re-simulated locally from the server's input for playback.
-import { SKINS, skinId, setSkin, LOGO, skinName } from './skin.js?v=2';   // FIRST: renames the data before any other module reads it
+import { SKINS, skinId, setSkin, LOGO, skinName, skin } from './skin.js?v=2';   // FIRST: renames the data before any other module reads it
 import * as G from './state.js?v=3';
 import * as api from './api.js?v=2';
 import { el, esc, toast, modal, closeModal, avatar, statGrid, itemLabel, timeLeft, ribbon, ribbons, xpPct } from './ui.js';
@@ -37,7 +37,7 @@ import { SECRET_SHIPS } from '../data/aliens.js';
 import './../render/tokens.js';
 import { DEFAULT_CLASS_ACCENTS, classAccent } from '../data/class-colors.js';
 
-export const APP_VERSION = '0.28.0';
+export const APP_VERSION = '0.28.1';
 document.getElementById('ver').textContent = `Ver. ${APP_VERSION} · engine v${ENGINE_VERSION}`;
 
 // Anime is the only portrait style now (0.23.2); also overrides a 'painted' choice saved on this device.
@@ -452,7 +452,7 @@ export function openSoldier(s) {
     <h3 style="margin-top:14px">Gear</h3><div id="gear" style="display:grid;gap:6px"></div>
 
     <h3 style="margin-top:14px">Customize</h3>
-    ${s.portrait ? '' : `<div class="small dim" style="margin-bottom:4px">Face</div><div class="row face-pick" style="margin-bottom:8px">${LOOKS.map(L => `<button class="face-btn${(s.look || 0) === L.id ? ' on' : ''}" data-look="${L.id}" title="${L.name}">${avatar({ ...s, look: L.id }, 48)}</button>`).join('')}</div>`}
+    ${s.portrait || skin?.helmetOnly ? '' : `<div class="small dim" style="margin-bottom:4px">Face</div><div class="row face-pick" style="margin-bottom:8px">${LOOKS.map(L => `<button class="face-btn${(s.look || 0) === L.id ? ' on' : ''}" data-look="${L.id}" title="${L.name}">${avatar({ ...s, look: L.id }, 48)}</button>`).join('')}</div>`}
     <div class="row">
       <label>Name <input id="nm" value="${esc(s.name)}" maxlength="28"></label>
       <label>Callsign <input id="cs" value="${esc(s.callsign)}" maxlength="16" style="width:110px"></label>

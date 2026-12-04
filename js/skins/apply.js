@@ -15,6 +15,8 @@
 //   keep              names never auto-swapped in sentences (e.g. 'Tech', which is also a stat name)
 //   data              { <table>: { <id>: { name, desc, ... } } } per tables.js
 //   asIs              { <table>: [ids] } entries deliberately left as the base game (tools/skin/check.mjs skips them)
+//   helmetOnly        true: every Soldier shows their class's look-0 portrait (web tokens.js soldierTokenId, Unity
+//                     Skins); face looks and special portraits are ignored and the Face picker is hidden. Display only.
 //   designations      true: every Soldier's full name is SHOWN as a trooper designation ('Mara Vance' -> 'KX-48213',
 //                     designation() below). Display only: saves and the server keep the real name, and the same name
 //                     always gives the same designation, so switching skins flips back and forth consistently.

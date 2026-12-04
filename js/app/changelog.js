@@ -3,6 +3,10 @@
 import { el, esc, modal, closeModal } from './ui.js';
 
 export const CHANGELOG = [
+  { v: '0.28.1', date: '2026-12-04', items: [
+    "Imperial Assault Squad: every Trooper wears their class's helmet portrait (no face choice in this skin). Switch to Breach Team to see and change faces.",
+    "The game now opens in Imperial Assault Squad unless you picked a skin before or the link says ?skin=breach.",
+  ] },
   { v: '0.28.0', date: '2026-12-04', items: [
     "New: a step-by-step tour of the Deploy page. It starts by itself before your first mission, and the \"Tutorial\" button next to the Deploy heading replays it any time.",
     "The browser 3D version now opens in Imperial Assault Squad for new players (Settings switches it back).",
