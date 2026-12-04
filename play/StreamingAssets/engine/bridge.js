@@ -26,10 +26,12 @@ import { applySkin } from './skins/apply.js';
 const list = (a) => Array.from(a);
 
 // ---------- Skins (js/skins): a pure reskin of names, text and portraits ----------
-// Every skin the player can pick: [{id, name, blurb, logo}] ('breach' = the base game, logo BREACH TEAM).
+// Every skin the player can pick: [{id, name, blurb, logo, designations}] ('breach' = the base game, logo BREACH
+// TEAM). designations: Soldier names are shown as trooper designations (C# SkinText.Designation, apply.js designation).
 export function skinsJson() {
   return JSON.stringify({ defaultSkin: DEFAULT_SKIN,
-    skins: SKINS.map(s => ({ id: s.id, name: s.name, blurb: s.blurb, logo: (s.skin && s.skin.logo) || ['BREACH', 'TEAM'] })) });
+    skins: SKINS.map(s => ({ id: s.id, name: s.name, blurb: s.blurb, logo: (s.skin && s.skin.logo) || ['BREACH', 'TEAM'],
+      designations: !!(s.skin && s.skin.designations) })) });
 }
 
 // Renames the live data tables in place and returns the phrase pairs [[from, to], ...] the C# side turns into
@@ -116,9 +118,10 @@ import * as defenseSetup from './engine/defense-setup.js';
 import * as quartermaster from './game/quartermaster.js';
 import * as qmData from './data/quartermaster.js';
 import * as crewQuarters from './data/crew-quarters.js';
+import * as skinApply from './skins/apply.js';   // skinApply.designation: Tools/EngineCheck compares it with the C# port
 
 const MODULES = { rules, ladder, economy, msRooms, defenseEvents, threats, looks, gear, specialties, factions, ships,
-  progression, scout, msMap, defenseSetup, quartermaster, qmData, crewQuarters };
+  progression, scout, msMap, defenseSetup, quartermaster, qmData, crewQuarters, skinApply };
 
 function plain(_k, v) {
   if (ArrayBuffer.isView(v)) return Array.from(v);

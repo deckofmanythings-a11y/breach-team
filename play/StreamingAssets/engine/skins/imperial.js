@@ -6,12 +6,13 @@
 export default {
   id: 'imperial',
   name: 'Imperial Assault Squad',
-  blurb: 'Stormtroopers, Shock Troopers and Death Troopers boarding Rebel transports, pirate gunships and stranger things.',
+  blurb: 'Death Troopers, Special Forces and Shadow Troopers boarding Rebel transports, pirate gunships and stranger things.',
   logo: ['IMPERIAL', 'ASSAULT SQUAD'],
   tokens: 'tokens-imperial',
-  tokensV: 3,
+  tokensV: 4,
   tokenIds: '^(soldier-|pirate_|corp_|mil_|sys_)',   // the portraits this skin draws (tools/art/skins/imperial.mjs); others use the base art
   css: 'css/skin-imperial.css',
+  designations: true,   // Soldier names shown as trooper designations ('KX-48213'), see apply.js designation()
   keep: ['Tech'],
   terms: [
     ['Breach Team', 'Imperial Assault Squad'],
@@ -26,7 +27,7 @@ export default {
     ['Assault Plate', 'Purge Trooper Plate'], ['Flak Vest', 'Navy Trooper Vest'], ['Frag Grenades', 'Thermal Detonators'],
     ['Defense Turrets', 'Blaster Turrets'],
     ['Marines', 'Commandos'],
-    ['Breachers', 'Shock Troopers'], ['Marksmen', 'Scout Troopers'], ['Medics', 'Field Medics'], ['Infiltrators', 'Death Troopers'],
+    ['Breachers', 'Special Forces'], ['Marksmen', 'Scout Troopers'], ['Medics', 'Stormtrooper Medics'], ['Infiltrators', 'Shadow Troopers'],
     // Threat names the server lower-cases into memorial notes ("Fell defending ... against a fleet marine strike team").
     ['corporate repo team', 'Rebel salvage team'], ['rebel salvage team', 'Rebel salvage team'],
     ['fleet marine strike team', 'Rebel SpecForces strike team'], ['rebel specforces strike team', 'Rebel SpecForces strike team'],
@@ -49,23 +50,23 @@ export default {
     // Face 1 is the classic helmeted trooper (assets/tokens-imperial); the other looks show the face under it.
     looks: { 0: { name: 'Helmet' }, 1: { name: 'Face 2' }, 2: { name: 'Face 3' }, 3: { name: 'Face 4' }, 4: { name: 'Face 5' }, 5: { name: 'Face 6' }, 6: { name: 'Face 7' }, 7: { name: 'Face 8' } },
     specialties: {
-      assault:     { name: 'Stormtrooper', desc: 'Backbone of the Imperial Army. Fast, tough and happiest at close-to-mid range.' },
-      breacher:    { name: 'Shock Trooper', desc: 'Door-kicker and demolitions expert. Blows sealed blast doors and stuns whatever is behind them.' },
+      assault:     { name: 'Death Trooper', desc: 'Elite Imperial line infantry. Fast, tough and happiest at close-to-mid range.' },
+      breacher:    { name: 'Special Forces', desc: 'Door-kicker and demolitions expert. Blows sealed blast doors and stuns whatever is behind them.' },
       marksman:    { name: 'Scout Trooper', desc: 'Long-range specialist. Holds sightlines and punishes anything that steps into them.' },
-      medic:       { name: 'Field Medic', desc: 'Keeps the squad standing. The only reliable way to get a Downed Trooper back on their feet.' },
+      medic:       { name: 'Stormtrooper Medic', desc: 'Keeps the squad standing. The only reliable way to get a Downed Trooper back on their feet.' },
       tech:        { name: 'Imperial Officer', desc: 'Code cylinders and slicing gear. Turns enemy turrets, opens locked doors and shuts down hazards.' },
-      heavy:       { name: 'Heavy Trooper', desc: 'Walking fire support. Slow, armored, and pins down everything in front of them.' },
-      infiltrator: { name: 'Death Trooper', desc: 'Imperial special forces. Scouts ahead, picks off stragglers and reaches objectives no one else can.' },
+      heavy:       { name: 'Sandtrooper', desc: 'Walking fire support. Slow, armored, and pins down everything in front of them.' },
+      infiltrator: { name: 'Shadow Trooper', desc: 'Cloaked Imperial scout. Scouts ahead, picks off stragglers and reaches objectives no one else can.' },
     },
     perks: {
-      // Stormtrooper
+      // Death Trooper (assault)
       run_and_gun:    { name: 'Advancing Fire', desc: '+5 Aim. Fires on the move while advancing on a target.' },
       bayonet_drill:  { name: 'Rifle-Butt Drill', desc: 'Storm Rush also knocks the target prone.' },
       adrenaline:     { name: 'Never Yield', desc: '+15% damage while below half HP.' },
       hardened:       { name: 'Academy Conditioning', desc: '+20 HP, +5 Armor.' },
       spearhead:      { name: 'Point Trooper', desc: 'First into a room takes 25% less damage for 5 s.' },
       killing_spree:  { name: 'Relentless', desc: 'Each kill cuts Storm Rush cooldown in half.' },
-      // Shock Trooper
+      // Special Forces
       shaped_charges: { name: 'Shaped Detonite', desc: 'Detonite Charge sets 40% faster.' },
       concussive:     { name: 'Concussion Load', desc: 'Detonite Charge stun lasts twice as long.' },
       door_ram:       { name: 'Blast Door Breaker', desc: '+10 Armor, +10% damage vs units in or next to a doorway.' },
@@ -79,7 +80,7 @@ export default {
       armor_piercer:  { name: 'Penetrator Bolts', desc: '+3 Pierce.' },
       one_shot:       { name: 'One Shot', desc: '+50% crit damage.' },
       ghost_sniper:   { name: 'Scout Camo', desc: '+20 Stealth; shots from stealth do not reveal.' },
-      // Field Medic
+      // Stormtrooper Medic
       triage:         { name: 'Bacta Specialist', desc: '+25% healing.' },
       field_surgeon:  { name: 'Field Surgeon', desc: '+20% revive success.' },
       combat_stims:   { name: 'Combat Stims', desc: 'Healed allies get +20% damage for 5 s.' },
@@ -93,14 +94,14 @@ export default {
       hazard_control:   { name: 'Damage Control', desc: '+20% hazard resistance. Shuts down hazards (vacuum, radiation) in the room the Officer is in.' },
       combat_drone:     { name: 'Probe Droid Escort', desc: 'Starts each mission with a DRK-1 Probe Droid (40 HP, rapid-fire blaster) that follows the Officer and fights.' },
       system_crash:     { name: 'Comms Lockdown', desc: 'Once the Officer reaches a quiet bridge, no more reinforcements arrive.' },
-      // Heavy Trooper
+      // Sandtrooper
       belt_fed:         { name: 'Rapid Cycler', desc: '+20% fire rate.' },
       heavy_plating:    { name: 'Reinforced Plastoid', desc: '+15 Armor, -5 Speed.' },
       pinned_down:      { name: 'Pinned Down', desc: 'Suppression is 40% stronger.' },
       immovable:        { name: 'Immovable', desc: 'Cannot panic.' },
       walking_fortress: { name: 'Bulwark', desc: 'Allies within 2 tiles take 15% less damage.' },
       bullet_storm:     { name: 'Blaster Storm', desc: 'Suppressing Fire also deals full damage.' },
-      // Death Trooper
+      // Shadow Trooper (infiltrator)
       backstab:       { name: 'Silent Takedown', desc: 'Attacks from stealth always crit.' },
       light_feet:     { name: 'Silent Step', desc: '+10 Speed, +10 Stealth.' },
       saboteur:       { name: 'Saboteur', desc: 'Plants charges on turrets. Rigging a reactor knocks out every turret and unlocks every door.' },
@@ -221,7 +222,7 @@ export default {
       take_bridge:    { name: 'Take the Bridge', desc: 'Clear the bridge and hold the command console until the ship is yours.' },
       grab_cargo:     { name: 'Seize the Cargo', desc: 'Tag the valuable supply crates for pickup.' },
       data_core:      { name: 'Pull the Data Core', desc: 'Slice the core and download the ship logs.' },
-      capture_leader: { name: 'Capture the Captain', desc: 'Take the enemy leader alive (Down them, the Field Medic does the rest).' },
+      capture_leader: { name: 'Capture the Captain', desc: 'Take the enemy leader alive (Down them, the Stormtrooper Medic does the rest).' },
       free_prisoner:  { name: 'Free the Prisoner', desc: 'Spring someone from the detention block. Sometimes they ask to join up.' },
       raid_armory:    { name: 'Raid the Armory', desc: 'Crack the armory for a guaranteed equipment drop.' },
       defend:         { name: 'Hold the Bridge', desc: 'Keep the boarders off the Bridge until every wave is down or they give up.' },
@@ -335,7 +336,7 @@ export default {
       stl:  { name: 'Stealth', desc: 'How hard a Trooper is to detect.', short: 'STL' },
     },
     misc: {
-      quartermaster: { name: 'Quartermaster', desc: 'A full-time quartermaster for the Armory. Unlocks Auto-equip: one click outfits your highest-level Troopers first with the best gear you own, picked to suit each class (Officers get slicing gear, Field Medics get bacta gear, and so on).' },
+      quartermaster: { name: 'Quartermaster', desc: 'A full-time quartermaster for the Armory. Unlocks Auto-equip: one click outfits your highest-level Troopers first with the best gear you own, picked to suit each class (Officers get slicing gear, Stormtrooper Medics get bacta gear, and so on).' },
       crew_quarters: { name: 'Crew Quarters', desc: 'Bunks for your roster. Every expansion makes room for more Troopers.' },
     },
   },

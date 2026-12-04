@@ -1,5 +1,13 @@
 [
  {
+  "v": "0.27.0",
+  "date": "2026-12-04",
+  "items": [
+   "Imperial Assault Squad: new class line-up. Death Trooper, Special Forces, Scout Trooper, Stormtrooper Medic, Imperial Officer, Sandtrooper and the new Shadow Trooper, each with its own helmet portrait.",
+   "Imperial Assault Squad: Troopers go by designations like \"TK-4821\" instead of names. Each Trooper always gets the same designation, and switching back to Breach Team shows their real name again."
+  ]
+ },
+ {
   "v": "0.26.3",
   "date": "2026-12-04",
   "items": [

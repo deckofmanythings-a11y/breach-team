@@ -15,6 +15,9 @@
 //   keep              names never auto-swapped in sentences (e.g. 'Tech', which is also a stat name)
 //   data              { <table>: { <id>: { name, desc, ... } } } per tables.js
 //   asIs              { <table>: [ids] } entries deliberately left as the base game (tools/skin/check.mjs skips them)
+//   designations      true: every Soldier's full name is SHOWN as a trooper designation ('Mara Vance' -> 'KX-48213',
+//                     designation() below). Display only: saves and the server keep the real name, and the same name
+//                     always gives the same designation, so switching skins flips back and forth consistently.
 import { TABLES, TEXT_FIELDS } from './tables.js';
 
 let applied = null;
@@ -72,4 +75,31 @@ export function phraseReplacer(pairs) {
   const keys = [...map.keys()].sort((a, b) => b.length - a.length).map(rx);
   const re = new RegExp(`(?<![\\w'-])(?:${keys.join('|')})(?![\\w-])`, 'g');
   return (s) => (typeof s === 'string' && s ? s.replace(re, (m) => map.get(m) ?? m) : s);
+}
+
+/**
+ * A Soldier's designation under a `designations` skin: two letters, a hyphen and a 3-5 digit number, seeded
+ * from the name (FNV-1a + xorshift32), e.g. 'KX-48213'. Unity has an exact C# port (Core/SkinText.cs
+ * Designation); EngineCheck compares the two.
+ */
+export function designation(name) {
+  let h = 0x811c9dc5;
+  for (let i = 0; i < name.length; i++) { h ^= name.charCodeAt(i); h = Math.imul(h, 0x01000193) >>> 0; }
+  if (!h) h = 1;
+  const next = () => { h ^= h << 13; h >>>= 0; h ^= h >>> 17; h ^= h << 5; h >>>= 0; return h; };
+  const A = 65;
+  let out = String.fromCharCode(A + next() % 26, A + next() % 26) + '-';
+  const len = 3 + next() % 3;
+  out += 1 + next() % 9;
+  for (let i = 1; i < len; i++) out += next() % 10;
+  return out;
+}
+
+/** Every Soldier-like object (a string name + a string specialty) anywhere inside a server response. */
+export function soldierNamesIn(obj, out = new Set(), depth = 0) {
+  if (!obj || typeof obj !== 'object' || depth > 12) return out;
+  if (Array.isArray(obj)) { for (const v of obj) soldierNamesIn(v, out, depth + 1); return out; }
+  if (typeof obj.name === 'string' && typeof obj.specialty === 'string' && obj.name.trim()) out.add(obj.name);
+  for (const v of Object.values(obj)) if (v && typeof v === 'object') soldierNamesIn(v, out, depth + 1);
+  return out;
 }
