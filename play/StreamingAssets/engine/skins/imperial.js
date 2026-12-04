@@ -9,7 +9,7 @@ export default {
   blurb: 'Stormtroopers, Shock Troopers and Death Troopers boarding Rebel transports, pirate gunships and stranger things.',
   logo: ['IMPERIAL', 'ASSAULT SQUAD'],
   tokens: 'tokens-imperial',
-  tokensV: 1,
+  tokensV: 2,
   tokenIds: '^(soldier-|pirate_|corp_|mil_|sys_)',   // the portraits this skin draws (tools/art/skins/imperial.mjs); others use the base art
   css: 'css/skin-imperial.css',
   keep: ['Tech'],
