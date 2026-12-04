@@ -17,11 +17,14 @@ import { intelPanel } from './intel-view.js?v=4';
 import { presetBar } from './squad-presets.js?v=3';
 import { formationGrid, fitSlots, slotMap, sortByCell, planSlots, freeCell } from './formation-grid.js?v=2';
 import { cellRow, cellCol } from '../data/formation.js';
+import { DEPLOY_TUTORIAL } from '../data/tutorials.js';
+import { startTour, tourSeen, tourActive } from './tutorial.js';
 
 const LAST = 'bt_last_deploy';
 let pick = null;
 // 72-hour Contract mode: the ship (and map) are fixed by the contract period; set from the Ladder tab.
 let contractMode = null;
+let tourOffered = false;   // the first-visit tour starts once per page load, not on every re-render
 export const setContract = (c) => { contractMode = c; };
 
 function loadPick() {
@@ -81,16 +84,16 @@ export function renderDeploy(panel) {
     ${chip(4, 'Retreat', suicide ? '<span class="bad">☠ Suicide Squad</span>' : esc(ret?.name || '?'), suicide ? 'bad' : '')}
   </div>`;
   const wrap = el(`<div>
-    <h2>Deploy</h2>
+    <div class="spread"><h2>Deploy</h2><button type="button" class="ghost" id="tutbtn" title="A step-by-step tour of this page">❔ Tutorial</button></div>
     ${summary}
-    ${contractMode ? `<div class="section banner info"><h3 style="margin:0">1 · 72-Hour Contract: ${esc(contractMode.shipName)}</h3><div class="small">Same ship and map for every commander for 72 hours. Your best score goes on the Ladder. <a href="#" id="nocontract">Cancel contract</a></div></div>` : `<div class="section"><h3>1 · Target ship</h3>${optCards(SHIPS, 'ship', s => `
+    ${contractMode ? `<div class="section banner info" data-tour="ship"><h3 style="margin:0">1 · 72-Hour Contract: ${esc(contractMode.shipName)}</h3><div class="small">Same ship and map for every commander for 72 hours. Your best score goes on the Ladder. <a href="#" id="nocontract">Cancel contract</a></div></div>` : `<div class="section"><h3>1 · Target ship</h3><div data-tour="ship">${optCards(SHIPS, 'ship', s => `
       <div class="small">${'★'.repeat(s.tier)}${'☆'.repeat(3 - s.tier)} · ${FACTION_BY_ID[s.faction].name}</div>
-      <div class="small dim">${esc(s.desc)}</div><div class="small" style="margin-top:4px">Reward <b style="color:var(--accent)">${s.reward}</b> BUCs</div>`)}</div>`}
-    <div class="section"><h3>2 · Entry</h3>${optCards(ENTRIES, 'entry', e => `<div class="small">Squad of up to <b>${maxOf(e)}${maxOf(e) > e.maxSquad ? ' <span class="small good" title="Mothership upgrade">(+Mothership)</span>' : ''}</b></div><div class="small dim">${esc(e.desc)}</div>${entryPerks(e)}`)}</div>
+      <div class="small dim">${esc(s.desc)}</div><div class="small" style="margin-top:4px">Reward <b style="color:var(--accent)">${s.reward}</b> BUCs</div>`)}</div></div>`}
+    <div class="section" data-tour="entry"><h3>2 · Entry</h3>${optCards(ENTRIES, 'entry', e => `<div class="small">Squad of up to <b>${maxOf(e)}${maxOf(e) > e.maxSquad ? ' <span class="small good" title="Mothership upgrade">(+Mothership)</span>' : ''}</b></div><div class="small dim">${esc(e.desc)}</div>${entryPerks(e)}`)}</div>
     <div class="section"><h3>3 · Squad <span class="dim small" id="count"></span></h3><div class="grid" id="squad"></div>
       <div id="march" style="margin-top:8px"></div></div>
-    <div class="section"><h3>4 · Tactic</h3>${optCards(TACTICS, 'tactic', t => `<div class="small dim">${esc(t.desc)}</div><div class="small" style="margin-top:4px">${suicide ? 'Suicide Squad: never retreats' : `Retreats at ${t.retreatAt}% casualties`}</div>`)}</div>
-    <div class="section"><h3>5 · Retreat plan</h3>${optCards(retreats, 'retreat', retreatBody)}
+    <div class="section" data-tour="tactic"><h3>4 · Tactic</h3>${optCards(TACTICS, 'tactic', t => `<div class="small dim">${esc(t.desc)}</div><div class="small" style="margin-top:4px">${suicide ? 'Suicide Squad: never retreats' : `Retreats at ${t.retreatAt}% casualties`}</div>`)}</div>
+    <div class="section" data-tour="retreat"><h3>5 · Retreat plan</h3>${optCards(retreats, 'retreat', retreatBody)}
       <div class="small dim" style="margin-top:6px">${suicide ? `<span class="bad"><b>No retreat.</b> The squad fights until it takes the bridge or nobody is left standing, with a 3-minute hard limit. If it fails, every Soldier deployed dies and their gear is lost.</span>` : `The retreat happens automatically if casualties pass your tactic's limit, or when the 90-second mission clock runs out. The clock pauses while anyone is on the bridge, and a squad that's winning when time runs out can dig in for more time: the higher its Grit, the better its chances.`}</div></div>
     <div class="launchbar"><span class="small" id="warn"></span><span class="dim small">Permadeath is on: any Soldier who goes Down can die, on any ship.</span><button class="primary" id="go">Launch boarding action</button></div>
   </div>`);
@@ -140,7 +143,18 @@ export function renderDeploy(panel) {
   if (contractMode) go.textContent = 'Launch contract run';
   if (suicide) { go.textContent = contractMode ? 'Launch contract run (no retreat)' : 'Launch Suicide Squad'; go.classList.add('danger'); }
   panel.append(wrap);
+
+  // Guided tour (js/data/tutorials.js): the ❔ button any time, and once by itself for a brand-new commander.
+  const tour = () => startTour('deploy', DEPLOY_TUTORIAL, {
+    summary: () => q('.deploy-sum'), ship: () => q('[data-tour="ship"]'), intel: () => q('.intel'), entry: () => q('[data-tour="entry"]'),
+    presets: () => q('.presets'), squad: () => q('#squad'), formation: () => q('.formation'), tactic: () => q('[data-tour="tactic"]'),
+    retreat: () => q('[data-tour="retreat"]'), launch: () => q('.launchbar'),
+  }, { contract: !!contractMode, alive: () => !!q('#tutbtn') });
+  wrap.querySelector('#tutbtn').onclick = tour;
+  if (!tourOffered && !tourActive() && !tourSeen('deploy') && !S.missions) { tourOffered = true; setTimeout(tour, 300); }
 }
+
+const q = (sel) => document.querySelector(`#panel ${sel}`);
 
 function persist() { localStorage.setItem(LAST, JSON.stringify(pick)); }
 

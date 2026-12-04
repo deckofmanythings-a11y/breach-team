@@ -3,6 +3,10 @@
 import { el, esc, modal, closeModal } from './ui.js';
 
 export const CHANGELOG = [
+  { v: '0.28.0', date: '2026-12-04', items: [
+    "New: a step-by-step tour of the Deploy page. It starts by itself before your first mission, and the \"Tutorial\" button next to the Deploy heading replays it any time.",
+    "The browser 3D version now opens in Imperial Assault Squad for new players (Settings switches it back).",
+  ] },
   { v: '0.27.1', date: '2026-12-04', items: [
     "Imperial Assault Squad: the teleport entry and recall are now Zero-G Breach and Zero-G Evac, with a matching EVA Prep Bay.",
     "Imperial Assault Squad: Barracks search also finds Troopers by designation, and the Formation grid shows designations for Troopers without a callsign.",

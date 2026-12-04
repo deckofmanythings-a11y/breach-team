@@ -1,0 +1,19 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>Deploy page test</title>
+<link rel="stylesheet" href="../../css/style.css?v=27">
+<script type="importmap">{"imports":{"pixi.js":"https://cdn.jsdelivr.net/npm/pixi.js@8.6.6/dist/pixi.min.mjs"}}</script></head>
+<body><header id="topbar"><span class="logo">BREACH <span>TEAM</span></span></header><main id="panel"></main><div id="modal" hidden></div><div id="toast" hidden></div>
+<script type="module">
+// Local Deploy page test: a brand-new save (no account, nothing is sent until you press Launch, which will fail
+// without a sign-in). ?tour=1 forgets that the Deploy tour was seen, so it starts by itself like for a new player.
+import { skinScanNames } from '../../js/app/skin.js?v=2';
+import * as R from '../../js/game/rules.js';
+import * as G from '../../js/app/state.js?v=3';
+import { renderDeploy } from '../../js/app/deploy.js?v=27';
+const q = new URLSearchParams(location.search);
+if (q.get('tour')) localStorage.removeItem('bt.tut.deploy');
+const g = R.newGame();
+skinScanNames({ save: g });
+G.setFrom({ save: g, name: 'Tester' });
+renderDeploy(document.getElementById('panel'));
+</script></body></html>

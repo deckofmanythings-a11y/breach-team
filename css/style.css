@@ -355,3 +355,14 @@ body.gear-dragging .tip { display: none !important; }
 .section { scroll-margin-top: calc(var(--topbar-h, 52px) + 90px); }
 @media (max-width: 640px) { #topbar { position: static; }   /* phones: the tall wrapped top bar scrolls away, only the summary pins */
   .deploy-sum { gap: 4px; padding: 6px; } .ds-chip { padding: 3px 7px; } .ds-v { font-size: 12px; } }
+
+/* Guided tour (js/app/tutorial.js): the page stays usable; the hole's shadow dims everything around the spotlight. */
+.tour-shade { position: fixed; inset: 0; z-index: 40; pointer-events: none; }
+.tour-shade.full { background: rgba(0,0,0,.6); }
+.tour-hole { position: fixed; z-index: 41; pointer-events: none; border: 2px solid var(--accent); border-radius: 10px;
+  box-shadow: 0 0 0 9999px rgba(0,0,0,.6), 0 0 18px var(--accent); transition: left .2s, top .2s, width .2s, height .2s; }
+.tour-card { position: fixed; z-index: 42; width: min(400px, calc(100vw - 24px)); padding: 14px 16px; background: var(--panel);
+  border: 1px solid var(--accent); border-radius: 10px; box-shadow: 0 10px 30px #000c; transition: left .2s, top .2s; }
+.tour-card h3 { margin: 2px 0 6px; } .tour-card p { margin: 0 0 12px; line-height: 1.5; }
+.tour-step { font-size: 12px; color: var(--dim); letter-spacing: 1px; }
+.tour-btns { display: flex; gap: 8px; align-items: center; } .tour-btns .primary { margin: 0; }
