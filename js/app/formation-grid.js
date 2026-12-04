@@ -5,6 +5,7 @@ import * as G from './state.js?v=3';
 import { el, esc, avatar } from './ui.js';
 import { SPECIALTY_BY_ID } from '../data/specialties.js';
 import { FORMATION_CELLS, cellRow, cellCol, defaultSlots, validSlots } from '../data/formation.js';
+import { skinName } from './skin.js?v=2';
 
 // The order empty cells are handed out in: centre column front to back, then the rear flanks.
 const FILL = defaultSlots(FORMATION_CELLS);
@@ -33,7 +34,8 @@ export const planSlots = (squad, slots) => validSlots(slots, squad.length) || de
 /** The first free cell for one more Soldier. */
 export const freeCell = (slots) => FILL.find(c => !slots.includes(c));
 
-const shortName = (s) => s.callsign || String(s.name || '').split(/\s+/)[0] || '?';
+// Callsign, else first name; a designations skin shows the designation (a first name alone is never swapped on screen).
+const shortName = (s) => { if (s.callsign) return s.callsign; const d = skinName(s.name); return d !== s.name ? d : String(s.name || '').split(/\s+/)[0] || '?'; };
 let selCell = null;   // tap-to-move: the cell picked first (survives the Deploy re-render)
 
 /**

@@ -36,6 +36,11 @@
 <main id="panel"></main>
 <div id="modal" hidden></div>
 <div id="toast" hidden></div>
-<script type="module" src="js/app/main.js?v=54"></script>
+<script>
+  // A link can pick the skin: ?skin=imperial (e.g. a pitch link for a new player). Saved like a Skin picker choice
+  // before the app starts (js/app/skin.js reads it; an unknown id falls back to the base game).
+  try { const k = new URLSearchParams(location.search).get('skin'); if (k && /^[a-z0-9_-]{1,24}$/.test(k)) localStorage.setItem('bt.skin', k); } catch (e) { /* storage unavailable */ }
+</script>
+<script type="module" src="js/app/main.js?v=55"></script>
 </body>
 </html>

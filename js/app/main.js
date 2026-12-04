@@ -1,13 +1,13 @@
 // Breach Team client. The server (boarding-api) owns each player's save; this file renders it
 // and sends actions. Missions are re-simulated locally from the server's input for playback.
-import { SKINS, skinId, setSkin, LOGO } from './skin.js?v=2';   // FIRST: renames the data before any other module reads it
+import { SKINS, skinId, setSkin, LOGO, skinName } from './skin.js?v=2';   // FIRST: renames the data before any other module reads it
 import * as G from './state.js?v=3';
 import * as api from './api.js?v=2';
 import { el, esc, toast, modal, closeModal, avatar, statGrid, itemLabel, timeLeft, ribbon, ribbons, xpPct } from './ui.js';
 import { COMMENDATIONS } from '../data/commendations.js';
 import { renderCodex } from './codex.js';
 import { initWhatsNew } from './changelog.js';
-import { renderDeploy } from './deploy.js?v=25';
+import { renderDeploy } from './deploy.js?v=26';
 import { renderStore } from './store.js?v=8';
 import { renderLadder } from './ladder.js?v=13';
 import './../render/portrait.js';
@@ -23,7 +23,7 @@ import { itemIcon, slotIcon } from './item-icons.js';
 import { enableGearDrag } from './gear-drag.js';
 import { setArtStyle } from '../render/art-style.js';
 import { levelBadge } from './badges.js';
-import { setContract } from './deploy.js?v=25';
+import { setContract } from './deploy.js?v=26';
 import { SPECIALTIES, SPECIALTY_BY_ID, ABILITIES } from '../data/specialties.js';
 import { ITEM_BY_ID, SLOTS, RARITY_ORDER, RARITY_BY_ID, WEAPON_TYPES } from '../data/gear.js';
 import { INJURY_BY_ID } from '../data/injuries.js';
@@ -37,7 +37,7 @@ import { SECRET_SHIPS } from '../data/aliens.js';
 import './../render/tokens.js';
 import { DEFAULT_CLASS_ACCENTS, classAccent } from '../data/class-colors.js';
 
-export const APP_VERSION = '0.27.0';
+export const APP_VERSION = '0.27.1';
 document.getElementById('ver').textContent = `Ver. ${APP_VERSION} · engine v${ENGINE_VERSION}`;
 
 // Anime is the only portrait style now (0.23.2); also overrides a 'painted' choice saved on this device.
@@ -350,7 +350,7 @@ function renderBarracks() {
     const rows = S.soldiers.filter(s =>
       (prefs.spec === 'all' || s.specialty === prefs.spec) &&
       (prefs.cond === 'all' || (prefs.cond === 'ready' ? G.canDeploy(s) : G.condition(s) === prefs.cond)) &&
-      (!q || (s.name || '').toLowerCase().includes(q) || (s.callsign || '').toLowerCase().includes(q)));
+      (!q || (s.name || '').toLowerCase().includes(q) || (s.callsign || '').toLowerCase().includes(q) || String(skinName(s.name) || '').toLowerCase().includes(q)));
     const dir = prefs.dir === 'asc' ? 1 : -1, key = SORTS[prefs.sort];
     if (key) rows.sort((a, b) => { const x = key(a), y = key(b); return dir * (typeof x === 'string' ? cmpStr(x, y) : (x || 0) - (y || 0)) || cmpStr(a.name, b.name); });
     else { rows.sort((a, b) => order[G.condition(a)] - order[G.condition(b)] || b.level - a.level); if (prefs.dir === 'asc') rows.reverse(); }

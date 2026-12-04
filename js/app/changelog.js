@@ -3,6 +3,11 @@
 import { el, esc, modal, closeModal } from './ui.js';
 
 export const CHANGELOG = [
+  { v: '0.27.1', date: '2026-12-04', items: [
+    "Imperial Assault Squad: Teleport is now Zero-G Breach and Teleport Recall is Zero-G Evac (the Teleporter Array is the EVA Prep Bay).",
+    "Imperial Assault Squad: Barracks search also finds Troopers by designation, and the Formation grid shows designations for Troopers without a callsign.",
+    "Links can open the game in a skin: add ?skin=imperial to the address.",
+  ] },
   { v: '0.27.0', date: '2026-12-04', items: [
     "Imperial Assault Squad: new class line-up. Death Trooper, Special Forces, Scout Trooper, Stormtrooper Medic, Imperial Officer, Sandtrooper and the new Shadow Trooper, each with its own helmet portrait.",
     "Imperial Assault Squad: Troopers go by designations like \"TK-4821\" instead of names. Each Trooper always gets the same designation, and switching back to Breach Team shows their real name again.",

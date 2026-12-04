@@ -8,7 +8,7 @@ import { ENTRIES, ENTRY_BY_ID } from '../data/entries.js';
 import { presetView } from '../game/quartermaster.js';
 import { MAX_SQUAD_PRESETS, SQUAD_NAME_MAX } from '../data/quartermaster.js';
 import { validSlots, defaultSlots } from '../data/formation.js';
-import { sortByCell } from './formation-grid.js';
+import { sortByCell } from './formation-grid.js?v=2';
 
 const save = async (list) => {
   try { await G.act('saveSquads', { squads: list }); return true; }

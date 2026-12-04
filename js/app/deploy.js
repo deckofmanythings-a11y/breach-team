@@ -14,8 +14,8 @@ import { holdCreds } from './creds-view.js';
 import { mothershipInput, entryMaxSquad } from '../data/mothership-rooms.js';
 import { SUICIDE_SQUAD, isSuicideSquad } from '../data/suicide-squad.js';
 import { intelPanel } from './intel-view.js?v=4';
-import { presetBar } from './squad-presets.js?v=2';
-import { formationGrid, fitSlots, slotMap, sortByCell, planSlots, freeCell } from './formation-grid.js';
+import { presetBar } from './squad-presets.js?v=3';
+import { formationGrid, fitSlots, slotMap, sortByCell, planSlots, freeCell } from './formation-grid.js?v=2';
 import { cellRow, cellCol } from '../data/formation.js';
 
 const LAST = 'bt_last_deploy';
