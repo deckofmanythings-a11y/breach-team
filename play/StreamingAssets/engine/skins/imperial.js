@@ -27,13 +27,13 @@ export default {
     ['Assault Plate', 'Purge Trooper Plate'], ['Flak Vest', 'Navy Trooper Vest'], ['Frag Grenades', 'Thermal Detonators'],
     ['Defense Turrets', 'Blaster Turrets'],
     ['Marines', 'Commandos'],
-    ['Breachers', 'Special Forces'], ['Marksmen', 'Scout Troopers'], ['Medics', 'Stormtrooper Medics'], ['Infiltrators', 'Shadow Troopers'],
+    ['Breachers', 'Special Forces'], ['Marksmen', 'Scout Troopers'], ['Medics', 'Stormtrooper Medics'], ['Infiltrators', 'Shadow Troopers'], ['Techs', 'Imperial Officers'],
     // Threat names the server lower-cases into memorial notes ("Fell defending ... against a fleet marine strike team").
     ['corporate repo team', 'Rebel salvage team'], ['rebel salvage team', 'Rebel salvage team'],
     ['fleet marine strike team', 'Rebel SpecForces strike team'], ['rebel specforces strike team', 'Rebel SpecForces strike team'],
-    // Teleport entry/recall became the Star Destroyer's tractor beam (mission log lines, codex, changelog).
-    ['Teleport lock', 'Tractor lock'], ['Teleport misfire', 'Tractor misfire'], ['Teleport scatter', 'Tractor scatter'],
-    ['teleport misfires', 'tractor-lock failures'], ['teleports', 'tractor drops'],
+    // Teleport entry/recall became a zero-g EVA breach / evac (mission log lines, codex, changelog).
+    ['Teleport lock', 'Zero-G lock'], ['Teleport misfire', 'Zero-G mishap'], ['Teleport scatter', 'Zero-G drift'],
+    ['teleport misfires', 'zero-g mishaps'], ['teleports', 'zero-g breaches'],
   ],
   asIs: {
     factions: ['hive', 'mycelid', 'lattice', 'wraith', 'drifters', 'thrall'],
@@ -233,13 +233,13 @@ export default {
       corvette: { name: 'CR90 Corvette', desc: 'A Rebel blockade runner crewed by SpecForces. Shielded, well-defended, and very much expecting trouble.' },
     },
     entries: {
-      teleport:   { name: 'Tractor Drop', desc: 'The tractor beam sets the squad down right next to the objective. Shields and strange fields can scatter them.' },
+      teleport:   { name: 'Zero-G Breach', desc: 'The squad crosses the void on EVA thrusters and cuts in right next to the objective. Shields and strange fields can scatter them.' },
       shuttle:    { name: 'Lambda Shuttle', desc: 'Dock at the airlock with the whole squad. Loud: the ship knows you are coming.' },
       breach_pod: { name: 'Boarding Pod', desc: 'Punch through the hull close to the objective. Stuns the room, but tears it open to vacuum.' },
       vent_crawl: { name: 'Vent Crawl', desc: 'Stealth insertion. A handful of small one-man pods cut through the hull into the ship\'s service ducts.' },
     },
     retreats: {
-      teleport_recall: { name: 'Tractor Recall', desc: 'Instant tractor-beam pull-out from wherever the squad stands. Can lose its lock, especially near shields.' },
+      teleport_recall: { name: 'Zero-G Evac', desc: 'Instant EVA bail-out from wherever the squad stands, straight into the void for pickup. Can lose its lock, especially near shields.' },
       shuttle:         { name: 'Back to the Shuttle', desc: 'The Lambda docks at the nearest hull section (or waits at the airlock if you came by shuttle). Slow to arrive, but nobody gets lost.' },
       escape_pods:     { name: 'Escape Pods', desc: 'Use the ship\'s own pods. Quick, but the pods scatter: someone may drift for a while.' },
       rear_guard:      { name: 'Rear Guard', desc: 'One volunteer holds the line so the rest get out clean. Brave, and very dangerous for them.' },
@@ -256,7 +256,7 @@ export default {
       med_bay:       { name: 'Med Bay', desc: 'A full bacta-tank medcenter. Injuries heal faster, and at full spec it saves lives.' },
       training_deck: { name: 'Combat Sim Deck', desc: 'Firing ranges and combat sims. Troopers learn more from every mission (and earn more REQ).' },
       armory:        { name: 'Armory', desc: 'Your own quartermaster works the supply chain. Everything in the Store costs less.' },
-      teleporter:    { name: 'Tractor Beam Array', desc: 'A stronger tractor lock for drops and recalls. Fewer lock failures, and none at full spec.' },
+      teleporter:    { name: 'EVA Prep Bay', desc: 'Better thruster packs and EVA drills for Zero-G Breaches and Evacs. Fewer mishaps, and none at full spec.' },
       chapel:        { name: 'Memorial Hall', desc: 'The names of the fallen, where every trooper walks past them. The squad fights with more Grit.' },
       pod_bay:       { name: 'Pod Bay', desc: 'Heavier boarding pods with shaped charges and better guidance. Upgrades the Boarding Pod entry.' },
       infiltration:  { name: 'Special Ops Suite', desc: 'Duct schematics, sound dampers and ambush drills. Upgrades the Vent Crawl entry.' },
