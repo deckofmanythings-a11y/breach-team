@@ -1,5 +1,5 @@
 // Ladder tab: the current 72-hour Contract, its leaderboard (with replays), and the career board.
-import * as api from './api.js';
+import * as api from './api.js?v=2';
 import { el, esc, toast } from './ui.js';
 import { SHIP_BY_ID } from '../data/ships.js';
 import { FACTION_BY_ID } from '../data/factions.js';
@@ -9,7 +9,7 @@ import { SCORE, CAREER_COLUMNS } from '../game/ladder.js';
 import { simulate } from '../engine/battle.js';
 import { rollAftermath } from '../engine/aftermath.js';
 import { engineCompatible } from '../data/version.js';
-import { playMission } from './mission.js?v=9';
+import { playMission } from './mission.js?v=10';
 
 let sortBy = 'successes';
 

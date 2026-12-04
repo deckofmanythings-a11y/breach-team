@@ -5,7 +5,7 @@
 // Portraits in assets/tokens/ are already cropped to the token framing (tools/art/pick.py).
 
 import { artStyle, animeSrc } from './art-style.js';
-import { skinTokenSrc } from '../app/skin.js';
+import { skinTokenSrc } from '../app/skin.js?v=2';
 
 export const TOKEN_PX = 128;                                   // canvas size of a finished token
 export const RAW_CROP = { cx: 0.5, cy: 0.40, size: 0.78 };     // framing for uncropped raw renders (tools/art)

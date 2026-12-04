@@ -1,6 +1,7 @@
 // Supabase auth + boarding-api calls. The publishable key is public by design; all game data sits
 // behind RLS with no policies and is only reachable through the boarding-api Edge Function.
 import { createClient } from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/+esm';
+import { skinScanNames } from './skin.js?v=2';
 
 export const SUPABASE_URL = 'https://uaoxvhihwiygrajicend.supabase.co';
 const KEY = 'sb_publishable_91Zn_uJ9anW46vAClx6-bQ__wLL4fXl';
@@ -31,6 +32,7 @@ export async function call(action, payload = {}) {
     });
     const body = await res.json().catch(() => ({ ok: false, error: `Server error (${res.status})` }));
     if (!body.ok) { const e = new Error(body.error || 'Request failed'); e.status = res.status; throw e; }
+    skinScanNames(body);
     return body;
   } catch (e) {
     if (e.name === 'AbortError') throw new Error('The server took too long, try again.');

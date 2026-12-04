@@ -2,8 +2,8 @@
 // every other module sees the renamed data. Text the data can't reach (hard-coded UI words, notes the
 // server wrote into the save) is swapped on screen by a MutationObserver running skinText() over new
 // text nodes and a few attributes (anything inside [data-noskin] is left alone). Switching skin reloads the page.
-import { SKINS, SKIN_BY_ID, DEFAULT_SKIN } from '../skins/registry.js';
-import { applySkin, phraseReplacer } from '../skins/apply.js';
+import { SKINS, SKIN_BY_ID, DEFAULT_SKIN } from '../skins/registry.js?v=2';
+import { applySkin, phraseReplacer, designation, soldierNamesIn } from '../skins/apply.js?v=2';
 
 const KEY = 'bt.skin';
 const read = () => { try { return localStorage.getItem(KEY); } catch { return null; } };
@@ -14,7 +14,22 @@ export { SKINS };
 /** The two-part wordmark ['BREACH', 'TEAM']: second part is drawn in the accent colour. */
 export const LOGO = skin?.logo || ['BREACH', 'TEAM'];
 
-export const skinText = skin ? phraseReplacer(applySkin(skin)) : (s) => s;
+const basePairs = skin ? applySkin(skin) : [];
+let replace = skin ? phraseReplacer(basePairs) : (s) => s;
+export const skinText = (s) => replace(s);
+
+// Designation skins (skin.designations): Soldier names are shown as 'KX-48213'. Names arrive with server
+// responses (api.js calls skinScanNames on each), become phrase pairs, and the page is re-swept once.
+const named = new Map();
+export const skinName = (name) => (skin?.designations && typeof name === 'string' && name.trim() ? designation(name) : name);
+export function skinScanNames(response) {
+  if (!skin?.designations) return;
+  let added = false;
+  for (const n of soldierNamesIn(response)) if (!named.has(n)) { named.set(n, designation(n)); added = true; }
+  if (!added) return;
+  replace = phraseReplacer([...basePairs, ...named]);
+  if (document.body) fixTree(document.body);
+}
 
 /** Asset URL for a token in the skin's portrait folder (null for the base game). */
 const tokenRe = skin?.tokenIds ? new RegExp(skin.tokenIds) : null;

@@ -1,7 +1,7 @@
 // Client view of the player's save. The server (boarding-api) owns the save; every change is an
 // API call that returns the updated save. Read-only helpers come from the shared rules module.
 import * as R from '../game/rules.js';
-import * as api from './api.js';
+import * as api from './api.js?v=2';
 import { toast } from './ui.js';
 
 let S = null, NAME = '', STORE = null;

@@ -6,7 +6,7 @@
 // openPackShow(pack, { items, soldiers, rare, cyborg, pity }) -> Promise (resolves when closed)
 import * as snd from '../audio/pack-sfx.js';
 import { esc, statGrid } from './ui.js';
-import { LOGO } from './skin.js';
+import { LOGO } from './skin.js?v=2';
 import { levelBadge } from './badges.js';
 import { itemTipText } from './itemtip.js';
 import { iconSvg, itemIcon } from './item-icons.js';

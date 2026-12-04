@@ -12,6 +12,7 @@ import { rollAftermath } from '../../js/engine/aftermath.js';
 import { SHIP_BY_ID } from '../../js/data/ships.js';
 import { ENGINE_VERSION } from '../../js/data/version.js';
 import { playMission } from '../../js/app/mission.js';
+import { skinScanNames } from '../../js/app/skin.js?v=2';
 const q = new URLSearchParams(location.search);
 const g = R.newGame();
 const level = +(q.get('level') || 1);
@@ -24,5 +25,6 @@ const report = R.applyMission(g, input, battle, rollAftermath(battle, input.squa
 if (q.get('rooms')) g.mothership = { rooms: Object.fromEntries(q.get('rooms').split(',').map(kv => [kv.split(':')[0], +kv.split(':')[1]])) };   // ?rooms=security:3,quarantine:2
 if (q.get('defend')) { const d = R.runDefense(g, { threat: q.get('defend'), power: +(q.get('power') || 100) }, input.seed + 1); if (d) report.defense = d.report; }   // ?defend=pirate_raid&power=100
 if (SHIP_BY_ID[shipId].secret) { report.secret = true; report.plannedShip = 'hauler'; report.firstContact = true; }
+skinScanNames({ save: g });   // the real game scans every server response (api.js)
 playMission(document.getElementById('panel'), battle, report, report.colors, true);
 </script></body></html>

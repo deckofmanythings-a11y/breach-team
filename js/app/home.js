@@ -1,5 +1,5 @@
 // Landing page (Home), the Game Over screen, and the face strip on the sign-in page.
-import * as api from './api.js';
+import * as api from './api.js?v=2';
 import * as G from './state.js?v=3';
 import { el, esc, toast, modal, closeModal } from './ui.js';
 import { CHANGELOG } from './changelog.js';

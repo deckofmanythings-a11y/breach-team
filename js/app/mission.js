@@ -19,7 +19,7 @@ import { TACTIC_BY_ID } from '../data/tactics.js';
 import { STAT_INFO } from '../data/stats.js';
 import { soldierToken, unitToken, FACTION_RING, loadImage, floorSrc } from '../render/tokens.js';
 import { computeBarks } from './barks.js';
-import { skinText } from './skin.js';
+import { skinText, skinName } from './skin.js?v=2';
 import { EGG_BY_ID } from '../data/easter-eggs.js';
 import { SHIP_BY_ID as SHIPS_ALL } from '../data/ships.js';
 import { ITEM_BY_ID } from '../data/gear.js';
@@ -265,7 +265,7 @@ export async function playMission(panel, battle, report, colors, isReplay = fals
     return entry;
   }
 
-  const name = (id) => { const u = info[id]; if (!u) return '?'; return u.side === 'S' && !UNIT_BY_ID[u.kind] ? u.name.split(' ')[0] : u.name; };
+  const name = (id) => { const u = info[id]; if (!u) return '?'; if (u.side !== 'S' || UNIT_BY_ID[u.kind]) return u.name; const d = skinName(u.name); return d !== u.name ? d : u.name.split(' ')[0]; };
   const say = (t, html, cls = '') => { const d = el(`<div class="${cls}"><span class="t">${fmt(t)}</span>${html}</div>`); feed.prepend(d); };
   const fmt = (t) => { const s = Math.floor(t / TICKS_PER_SEC); return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`; };
   const center = (u) => [u.px * TS + TS / 2, u.py * TS + TS / 2];
