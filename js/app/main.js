@@ -1,14 +1,15 @@
 // Breach Team client. The server (boarding-api) owns each player's save; this file renders it
 // and sends actions. Missions are re-simulated locally from the server's input for playback.
+import { SKINS, skinId, setSkin, LOGO } from './skin.js';   // FIRST: renames the data before any other module reads it
 import * as G from './state.js?v=3';
 import * as api from './api.js';
 import { el, esc, toast, modal, closeModal, avatar, statGrid, itemLabel, timeLeft, ribbon, ribbons, xpPct } from './ui.js';
 import { COMMENDATIONS } from '../data/commendations.js';
 import { renderCodex } from './codex.js';
 import { initWhatsNew } from './changelog.js';
-import { renderDeploy } from './deploy.js?v=23';
-import { renderStore } from './store.js?v=7';
-import { renderLadder } from './ladder.js?v=11';
+import { renderDeploy } from './deploy.js?v=24';
+import { renderStore } from './store.js?v=8';
+import { renderLadder } from './ladder.js?v=12';
 import './../render/portrait.js';
 import { renderHome, renderGameOver, faceStrip } from './home.js?v=2';
 import { memorialBadges } from './memorial-badge.js';
@@ -22,7 +23,7 @@ import { itemIcon, slotIcon } from './item-icons.js';
 import { enableGearDrag } from './gear-drag.js';
 import { setArtStyle } from '../render/art-style.js';
 import { levelBadge } from './badges.js';
-import { setContract } from './deploy.js?v=23';
+import { setContract } from './deploy.js?v=24';
 import { SPECIALTIES, SPECIALTY_BY_ID, ABILITIES } from '../data/specialties.js';
 import { ITEM_BY_ID, SLOTS, RARITY_ORDER, RARITY_BY_ID, WEAPON_TYPES } from '../data/gear.js';
 import { INJURY_BY_ID } from '../data/injuries.js';
@@ -30,17 +31,28 @@ import { COLOR_PRESETS } from '../data/economy.js';
 import { rosterCap } from '../data/crew-quarters.js';
 import { xpToReach, MAX_LEVEL, PERK_LEVELS } from '../data/stats.js';
 import { ENGINE_VERSION } from '../data/version.js';
-import { replayMission, setExit, setOpenSoldier } from './mission.js?v=8';
+import { replayMission, setExit, setOpenSoldier } from './mission.js?v=9';
 import { EASTER_EGGS } from '../data/easter-eggs.js';
 import { SECRET_SHIPS } from '../data/aliens.js';
 import './../render/tokens.js';
 import { DEFAULT_CLASS_ACCENTS, classAccent } from '../data/class-colors.js';
 
-export const APP_VERSION = '0.25.1';
+export const APP_VERSION = '0.26.0';
 document.getElementById('ver').textContent = `Ver. ${APP_VERSION} · engine v${ENGINE_VERSION}`;
 
 // Anime is the only portrait style now (0.23.2); also overrides a 'painted' choice saved on this device.
 setArtStyle('anime');
+
+// Skin picker (js/skins): a pure re-theme. Switching reloads so every module starts from the renamed data.
+document.getElementById('skinbtn').onclick = () => {
+  const box = el(`<div class="box skin-pick" data-noskin><h3>Skin</h3>
+    <p class="small dim">Same game, same save, same rules: only names, text, portraits and colours change.</p>
+    ${SKINS.map(s => `<button type="button" class="skin-opt${s.id === skinId ? ' on' : ''}" data-skin="${s.id}"><b>${esc(s.name)}</b><span class="small dim">${esc(s.blurb)}</span></button>`).join('')}
+    <div class="row"><button type="button" data-close>Close</button></div></div>`);
+  box.querySelectorAll('[data-skin]').forEach(b => { b.onclick = () => (b.dataset.skin === skinId ? closeModal() : setSkin(b.dataset.skin)); });
+  box.querySelector('[data-close]').onclick = closeModal;
+  modal(box);
+};
 
 const panel = document.getElementById('panel');
 const nav = document.getElementById('nav');
@@ -128,7 +140,7 @@ setInterval(async () => {
 let needsName = false;
 function authScreen() {
   const recovering = authMode === 'recover';
-  if (!recovering) panel.append(el(`<div class="landing"><div class="landing-title">BREACH <span>TEAM</span></div><div class="landing-sub">Pick your squad. Choose your way in. Take the ship, or don't come back.</div>${faceStrip(8)}</div>`));
+  if (!recovering) panel.append(el(`<div class="landing"><div class="landing-title">${esc(LOGO[0])} <span>${esc(LOGO[1])}</span></div><div class="landing-sub">Pick your squad. Choose your way in. Take the ship, or don't come back.</div>${faceStrip(8)}</div>`));
   const wrap = el(`<div class="auth card">
     <h2>${recovering ? 'Set a new password' : authMode === 'signup' ? 'Create account' : authMode === 'forgot' ? 'Reset password' : 'Sign in'}</h2>
     <p class="dim">${recovering ? 'Choose a new password for your account.' : 'Command a squad of boarders, take enemy ships, and climb the ladder with your friends. Your roster is saved online.'}</p>

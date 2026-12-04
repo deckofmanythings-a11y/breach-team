@@ -5,6 +5,7 @@
 // Portraits in assets/tokens/ are already cropped to the token framing (tools/art/pick.py).
 
 import { artStyle, animeSrc } from './art-style.js';
+import { skinTokenSrc } from '../app/skin.js';
 
 export const TOKEN_PX = 128;                                   // canvas size of a finished token
 export const RAW_CROP = { cx: 0.5, cy: 0.40, size: 0.78 };     // framing for uncropped raw renders (tools/art)
@@ -24,8 +25,11 @@ export function loadImage(src) {
 }
 // The portrait for a token id in the current art style; falls back to the painted one when the
 // anime set has no picture for it.
+// A skin's own portrait (js/skins) wins; a token the skin hasn't drawn falls back to the base art.
 export function tokenImage(id) {
-  return artStyle() === 'anime' ? loadImage(animeSrc(id)).catch(() => loadImage(tokenSrc(id))) : loadImage(tokenSrc(id));
+  const base = () => (artStyle() === 'anime' ? loadImage(animeSrc(id)).catch(() => loadImage(tokenSrc(id))) : loadImage(tokenSrc(id)));
+  const sk = skinTokenSrc(id);
+  return sk ? loadImage(sk).catch(base) : base();
 }
 
 const hexRgb = (h) => { const n = parseInt(h.replace('#', ''), 16); return [(n >> 16) & 255, (n >> 8) & 255, n & 255]; };

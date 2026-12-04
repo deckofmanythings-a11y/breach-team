@@ -6,6 +6,7 @@
 // openPackShow(pack, { items, soldiers, rare, cyborg, pity }) -> Promise (resolves when closed)
 import * as snd from '../audio/pack-sfx.js';
 import { esc, statGrid } from './ui.js';
+import { LOGO } from './skin.js';
 import { levelBadge } from './badges.js';
 import { itemTipText } from './itemtip.js';
 import { iconSvg, itemIcon } from './item-icons.js';
@@ -176,7 +177,7 @@ function frontHTML(c, idx, n, packName) {
     <div class="pc-holo"></div><div class="pc-glare"></div>
   </div>`;
 }
-const BACK = `<div class="pc-face pc-back"><div class="pcb-ring"><div class="pcb-logo">BREACH<br><span>TEAM</span></div></div></div>`;
+const BACK = `<div class="pc-face pc-back"><div class="pcb-ring"><div class="pcb-logo">${esc(LOGO[0])}<br><span>${esc(LOGO[1])}</span></div></div></div>`;
 
 function bannerFor(c) {
   if (c.kind === 'soldier') {
@@ -210,7 +211,7 @@ export function openPackShow(pack, r) {
           <div class="pk-glow"></div>
           <div class="pk-front"><div class="pk-face">
             <div class="pk-tearline"><span>✂ TEAR HERE</span></div>
-            <div class="pk-logo">BREACH<span>TEAM</span></div>
+            <div class="pk-logo">${esc(LOGO[0])}<span>${esc(LOGO[1])}</span></div>
             <div class="pk-emblem">${iconSvg(look.icon, 64)}</div>
             <div class="pk-name">${esc(pack.name)}</div>
             <div class="pk-contents">${contents}</div>

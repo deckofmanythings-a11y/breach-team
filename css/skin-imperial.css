@@ -1,0 +1,16 @@
+/* Imperial Assault Squad skin (js/skins/imperial.js): gunmetal, white and Imperial red. Loaded after style.css. */
+:root[data-skin="imperial"] {
+  --bg: #08090b; --panel: #121418; --panel2: #1a1d22; --line: #2c3138; --text: #e4e7ea; --dim: #8c939c;
+  --accent: #e2413a; --accent2: #c9d3dd;
+}
+:root[data-skin="imperial"] body { background: radial-gradient(1200px 600px at 70% -10%, #1f2228 0%, transparent 60%), var(--bg); }
+:root[data-skin="imperial"] button.primary,
+:root[data-skin="imperial"] a.btn.primary { color: #fff; }
+:root[data-skin="imperial"] .logo { font-size: 21px; letter-spacing: .16em; }
+:root[data-skin="imperial"] h3 { color: var(--accent2); }
+/* Longer wordmark on packs and card backs */
+:root[data-skin="imperial"] .pk-logo { font-size: calc(var(--pw) * .115); }
+:root[data-skin="imperial"] .pk-logo span { letter-spacing: .12em; font-size: .62em; }
+:root[data-skin="imperial"] .pcb-logo { font-size: 8.5cqw; }
+:root[data-skin="imperial"] .pcb-logo span { letter-spacing: .08em; }
+:root[data-skin="imperial"] .landing-title { font-size: clamp(30px, 6vw, 64px); }

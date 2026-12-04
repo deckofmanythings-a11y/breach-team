@@ -1,5 +1,5 @@
 // Store: Booster Packs + today's stock. Everything is bought on the server (boarding-api).
-import { openPackShow } from './pack-open.js?v=2';
+import { openPackShow } from './pack-open.js?v=3';
 import { levelBadge } from './badges.js';
 import * as G from './state.js?v=3';
 import { el, esc, avatar, itemLabel, statGrid, toast } from './ui.js';

@@ -19,6 +19,7 @@ import { TACTIC_BY_ID } from '../data/tactics.js';
 import { STAT_INFO } from '../data/stats.js';
 import { soldierToken, unitToken, FACTION_RING, loadImage, floorSrc } from '../render/tokens.js';
 import { computeBarks } from './barks.js';
+import { skinText } from './skin.js';
 import { EGG_BY_ID } from '../data/easter-eggs.js';
 import { SHIP_BY_ID as SHIPS_ALL } from '../data/ships.js';
 import { ITEM_BY_ID } from '../data/gear.js';
@@ -494,7 +495,7 @@ export async function playMission(panel, battle, report, colors, isReplay = fals
   function showBark(b) {
     const u = U.get(b.unit); if (!u) return;
     say(b.t, `<b>${name(b.unit)}:</b> <i>"${esc(b.text)}"</i>`);
-    const txt = new PIXI.Text({ text: b.text, style: { fontFamily: 'Inter', fontSize: 13, fill: 0x111111, wordWrap: true, wordWrapWidth: 220, fontWeight: '600' } });
+    const txt = new PIXI.Text({ text: skinText(b.text), style: { fontFamily: 'Inter', fontSize: 13, fill: 0x111111, wordWrap: true, wordWrapWidth: 220, fontWeight: '600' } });
     const box = new PIXI.Graphics().roundRect(-8, -6, txt.width + 16, txt.height + 12, 8).fill({ color: 0xffffff, alpha: 0.95 });
     const c = new PIXI.Container(); c.addChild(box, txt);
     const [cx, cy] = center(u); c.x = cx - txt.width / 2; c.y = cy - TOK - txt.height - 8;
