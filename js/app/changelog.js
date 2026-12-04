@@ -3,6 +3,9 @@
 import { el, esc, modal, closeModal } from './ui.js';
 
 export const CHANGELOG = [
+  { v: '0.26.2', date: '2026-12-04', items: [
+    "Imperial Assault Squad: new Face 1 portraits for the Imperial Officer.",
+  ] },
   { v: '0.26.1', date: '2026-12-04', items: [
     "Imperial Assault Squad: new \"Helmet\" portraits for the Stormtrooper, Shock Trooper, Scout Trooper, Field Medic, Heavy Trooper and Death Trooper.",
   ] },
