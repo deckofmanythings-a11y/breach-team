@@ -119,9 +119,10 @@ import * as quartermaster from './game/quartermaster.js';
 import * as qmData from './data/quartermaster.js';
 import * as crewQuarters from './data/crew-quarters.js';
 import * as skinApply from './skins/apply.js';   // skinApply.designation: Tools/EngineCheck compares it with the C# port
+import * as tutorials from './data/tutorials.js';   // guided tours (App/Tutorial.cs): tutorials.DEPLOY_TUTORIAL, tutorials.TUTORIAL_VERSION
 
 const MODULES = { rules, ladder, economy, msRooms, defenseEvents, threats, looks, gear, specialties, factions, ships,
-  progression, scout, msMap, defenseSetup, quartermaster, qmData, crewQuarters, skinApply };
+  progression, scout, msMap, defenseSetup, quartermaster, qmData, crewQuarters, skinApply, tutorials };
 
 function plain(_k, v) {
   if (ArrayBuffer.isView(v)) return Array.from(v);

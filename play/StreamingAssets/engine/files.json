@@ -27,6 +27,7 @@
   "data/suicide-squad.js",
   "data/tactics.js",
   "data/threats.js",
+  "data/tutorials.js",
   "data/version.js",
   "engine/aftermath.js",
   "engine/battle.js",
